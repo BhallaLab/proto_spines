@@ -1,0 +1,1 @@
+nohup python3 pattern_maker.py --s 50 --model "wave" --position 60e-6 --numStim 1 --vary_stim 1 --time 1000

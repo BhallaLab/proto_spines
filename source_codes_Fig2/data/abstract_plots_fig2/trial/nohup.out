@@ -1,0 +1,29 @@
+INCOMING:
+  /library[0]/hydra[0]/hydra[0]/A[0]/Adot, [parentMsg] <-- /library[0]/hydra[0]/hydra[0]/A, [childOut]
+  /library[0]/hydra[0]/hydra[0]/A[0]/Adot, [process,reinit] <-- /clock, [process12,reinit12]
+
+OUTGOING:
+  /library[0]/hydra[0]/hydra[0]/A[0]/Adot, [childOut] <-- /library[0]/hydra[0]/hydra[0]/A[0]/Adot[0]/x, [parentMsg]
+
+None
+Elements under /library[0]
+    /library[0]/dend
+    /library[0]/hydra
+
+Elements under /library[0]/hydra[0]
+    /library[0]/hydra[0]/hydra
+
+Warning: the 'install' keyword in chemDistrib is deprecated. Move to new format for specification of target compartment by name.
+LEN =  1
+Rdesigneur: Elec model has 122 compartments and 0 spines on 122 compartments.
+    Chem part of model has the following compartments: 
+    | In dend, 1220 voxels X 3 pools
+in computeTP
+0.0 diff length 1e-07
+[0. 0. 0. ... 0. 0. 0.]
+Exception ignored in atexit callback: <function Exit at 0x7fd9ba411090>
+Traceback (most recent call last):
+  File "/home/bhalla/vinuvarghese/.local/lib/python3.10/site-packages/vpython/vpython.py", line 22, in Exit
+    a = 1.0/zero
+ZeroDivisionError: float division by zero
+exit
