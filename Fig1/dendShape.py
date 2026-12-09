@@ -1,9 +1,4 @@
 import numpy as np
-try:
-  import totalEnergy as TE
-except:
-  print("Not importing totalEnergy: is it OK? Only Length variable needed from this module")
-  input()
 
 def dendShape( saddle_start_um, theta, rm, rp ):
          # total dome length = width = 2 * Rd * sin(theta), for theta = 0.01

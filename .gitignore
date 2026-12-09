@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+
+# Output of make_all_figures.sh (reference copies are in expected_figures/)
+figures/
+
+# Logs of simulation / analysis runs
+*.out
+log_*
+
+# Side-effect files that the plotting scripts write next to themselves
+Fig1/data.csv
+Fig2/fig2_data/df_heatmap.csv
+Fig3/1_minute/data.csv
+Fig3/1_minute/mergeDf*.csv
+Fig5/poisson_correlations_simult_100/histX_*.csv
+Fig5/poisson_correlations_simult_100/histV_*.csv
+Fig5/chemistry_min_spacing_L50_100Hz/*.svg
+SuppFig3_signaling/delete_*.csv
+SuppFig3_signaling/deleteB_*.csv
+SuppFig8_40Hz/poisson_correlations_simult/histX_*.csv
+SuppFig8_40Hz/poisson_correlations_simult/histV_*.csv
+SuppFig8_40Hz/poisson_correlations_simult/combined.csv
+*.png
+!expected_figures/*.png
+!SuppFig7_exp_protrusions/input_*.png
+
+# Never commit credentials
+git_token
+*token*
+.claude/

@@ -1,0 +1,4 @@
+onlyBG.csv copied from simult_bg_same_count_100Hz. There, run track_life_converged.py to get onlyBG.csv
+after data_extract and read_xyc_anim, run combine_parts.py to join the part animation files
+
+For dia and height violins, run calc_area.py. Then dia_violin.py

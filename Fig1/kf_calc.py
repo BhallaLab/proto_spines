@@ -11,7 +11,7 @@ thickness = 5e-9
 V_cyt = np.pi * ( 0.5 * dendDia )**2 * Length * 1e-6
 Na = 6.022140e23
 KBT = 1.380649e-23 * 300
-khat = 40 * KBT
+khat = 120 * KBT
 Cp = 1 / 20e-9
 Kb = 40.0
 

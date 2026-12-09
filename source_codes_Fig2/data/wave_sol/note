@@ -1,2 +1,0 @@
-run wave_sol.py after changing phi_entire in totalEnergy.py
-run get_min_phitot.py to get minData.csv
