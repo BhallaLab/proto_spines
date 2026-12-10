@@ -6,13 +6,16 @@ chemTurnOff=True) with
     --cyt_conc 0.0014 --spine_create_delay 0      (runtime cut to 10 s)
 which took 10 min 17 s wall-clock.
 """
+import importlib
 import os
 import sys
 
 import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from protospine_1st_order.events import run_one  # noqa: E402
+PKG = os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # protospine_1st_order or protospine_2nd_order
+events = importlib.import_module(PKG + ".events")
+run_one = events.run_one
 
 # t, rm (nm), theta, phi, rp (nm) from the original run's CSV output
 ORIGINAL = [
@@ -81,7 +84,7 @@ def test_formation_matches_revised_paper():
 
 
 def test_paper_grids_match_run_scripts():
-    from protospine_1st_order.events import PAPERS, tag_string
+    PAPERS, tag_string = events.PAPERS, events.tag_string
     g1 = PAPERS["v2"]["grids"]["fig3_1min"]
     g3 = PAPERS["v2"]["grids"]["fig3_3min"]
     assert len(g1) == 163 and len(g3) == 63          # as in Fig3/README.md
