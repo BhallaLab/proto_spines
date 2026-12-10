@@ -17,21 +17,39 @@ dendrite-level simulation that was duplicated across `Fig1/` and
 
 ```bash
 cd proto_spines
-python3 -m protospine.events formation --conc 0.6 0.8 1.2 1.4          # Fig 3 run_ph.sh
-python3 -m protospine.events merger                                    # 1.4 uM, 0.8 um, 5 s
-python3 -m protospine.events competition --conc 0.6 0.8 1.4            # spacings 0.6..2.0 um, 25 s
+# revised paper (default, --paper v2: k_hat 120 kT, k_agg -100, threshold 0.1 uM)
+python3 -m protospine.events formation                                 # Fig 3 H: N=1, 0.4/0.6/0.8 uM
+python3 -m protospine.events merger                                    # Fig 3 G: 0.8 uM, 0.5 um, 5 s
+python3 -m protospine.events competition                               # Fig 3 D-F: 0.4 uM, 0.3/0.5/1.0 um, 25 s
+python3 -m protospine.events spine_count --conc 0.4 --spacing 0.5      # Fig 3 A: N=4, delay 2 s, 182 s
+python3 -m protospine.events fig3_1min --jobs 16 --outdir runs/1_minute    # Fig3/1_minute grid, 163 runs
+python3 -m protospine.events fig3_3min --jobs 16 --outdir runs/3_minutes   # Fig3/3_minutes grid, 63 runs
+# first submission (tag v1-submission: k_hat 40 kT, k_agg -60, threshold 0.4 uM)
+python3 -m protospine.events merger --paper v1                         # 1.4 uM, 0.8 um, 5 s (Fig 2D)
+python3 -m protospine.events competition --paper v1                    # 1.4 uM, 0.6..2.0 um, 25 s
+# options
 python3 -m protospine.events competition --backend moose --spacing 1.0 # same on MOOSE
-python3 -m protospine.events formation --conc 0.2 --inactive 2.5 \
+python3 -m protospine.events formation --khat 80 --kagg -90            # override the paper's values
+python3 -m protospine.events formation --conc 0.05 --inactive 2.5 \
         --source 9.5 10.5 0.5                                          # local activation only
-python3 -m protospine.events formation --conc 1.4 --k71 0.05           # turnover option 7.1
-python3 -m protospine.events merger --outdir runs/                     # CSVs in makeNewSpine.py format
-python3 -m pytest protospine/tests -q                                  # ~1.5 min
+python3 -m protospine.events formation --k71 0.05                      # turnover option 7.1
+python3 -m pytest protospine/tests -q                                  # ~2.5 min
 ```
 
 `--outdir` writes `<tag>phi.csv, hmean.csv, theta.csv, rp.csv, sstart.csv,
-locations.csv, mConc.csv, cConc.csv, shapeTimes.csv` with the same tag strings
-and layout as `source_codes_Fig3/makeNewSpine.py`, so `fig3.py` can read them,
-plus `<tag>fields.npz` (cytosol/membrane vs time instead of the XML files).
+locations.csv, mConc.csv, cConc.csv, shapeTimes.csv, chemTimes.csv` with the same
+tag strings, layout and time-stamp convention as `makeNewSpine.py`, plus
+`<tag>fields.npz` (cytosol/membrane vs time). With `--xml` it also writes
+`<tag>cytosol.xml` and `<tag>membrane.xml` in the `writeXML.py` format (about
+5 MB per file for a 60 s run). Copying a grid's output into `Fig3/1_minute/` or
+`Fig3/3_minutes/` on `main`, deleting `xml_cache/` and running `fig3.py` then
+regenerates Fig 3 from these runs; panels D–H need `--xml`.
+
+Each run's settings follow `tag.py` of the Fig 3 folders: seeds at
+t = 1 + n·delay s, runtime = delay + 60 s (delay + 180 s for `spine_count` and
+`fig3_3min`), and the shape-update schedule of `makeNewSpine.py` (see
+`Dendrite.run`). `--paper` selects a set from `energy.PAPER_PARAMS`, which
+also has `v2_chem` (k̂ 40 kT, k_agg −45) used by Fig 4 and Supp Fig 3.
 
 ## Python API
 
@@ -72,6 +90,13 @@ be = MooseRD(length=20e-6, extra_chem=lambda cp: load_kkit_into(
 * Formation at 1.4 µM: rm, θ, φ, rp agree with the original
   `source_codes_Fig3/makeNewSpine.py` to < 1 % from t = 3 s on (both backends).
   Original: 10 min 17 s wall for 10 s simulated. Here: 1.7 s (NumPy), 71 s (MOOSE).
+
+* Revised paper (main @ d590f4f, `--paper v2`): N = 1 formation at 0.4 and 0.8 µM
+  matches the stored `Fig3/1_minute` output (rm, θ, rp within 1–2 nm up to 60 s;
+  `tests/test_dendrite.py::test_formation_matches_revised_paper`). The shape-update
+  schedule now mirrors `makeNewSpine.py`; with it, the 0.4 µM / 1.0 µm / 25 s
+  competition run reproduces the paper's update times and second-spine survival.
+  The full `fig3_1min` / `fig3_3min` grids have not yet been compared with `main`.
 
 `rate_mode="legacy"` (default) reproduces the published kinetics;
 `rate_mode="thermo"` uses the rate law that is consistent with the energy (see NOTES.md §1).

@@ -241,7 +241,16 @@ class Dendrite:
 
     # ------------------------------------------------------------------ run
     def run(self, runtime):
-        """Advance to `runtime` in steps of record_dt (0.05 s, as plot_save_dt)."""
+        """Advance to `runtime` in steps of record_dt (0.05 s, as plot_save_dt).
+
+        The schedule mirrors the main loop of makeNewSpine.py exactly: seeds are
+        created when t > their time, and a shape update follows a step when
+        (t - t_last_update) > shape_dt, where t is the accumulated float time at
+        the *start* of the step.  With 0.05 s steps, float round-off makes the
+        interval alternate between 0.2 and 0.25 s (median 0.25 s in the
+        published runs).  This matters close to the existence threshold: it sets
+        how long a new seed accumulates before it is first tested.
+        """
         eps = 1e-9
         while self.be.t < runtime - eps:
             t = self.be.t
@@ -250,21 +259,36 @@ class Dendrite:
                 self.add_spine(sd.location, sd.width, sd.theta)
             self._apply_sources(t)
             self.be.advance(self.record_dt)
-            if (self.spines or self.shape_log) and self.be.t - self._last_update > self.shape_dt - eps:
+            if (self.spines or self.shape_log) and (t - self._last_update) > self.shape_dt:
                 self.update_shapes()
-                self._last_update = self.be.t
+                self._last_update = t
             self._log_fields()
         return self
 
     # --------------------------------------------------------------- output
-    def save(self, tag, outdir="."):
+    def save(self, tag, outdir=".", xml=False):
         """Write CSVs in the same layout as makeNewSpine.py so the existing
-        figure scripts (fig3.py etc.) can read them, plus an .npz of the fields."""
+        figure scripts (fig3.py etc.) can read them, plus an .npz of the fields.
+
+        Time stamps in the CSVs follow makeNewSpine.py: it records the time at
+        the *start* of each record_dt step although the data are taken at its
+        end, so CSV times are (true time - record_dt).  shape_log / field_log
+        keep the true times.
+
+        xml=True also writes <tag>cytosol.xml and <tag>membrane.xml (molecule
+        numbers per voxel per record) in the writeXML.py format, which fig3.py
+        needs for panels D-H when it rebuilds xml_cache/.
+        """
         import os
         os.makedirs(outdir, exist_ok=True)
         base = os.path.join(outdir, tag)
         log = self.shape_log
-        pd.DataFrame([r["time"] for r in log]).to_csv(base + "shapeTimes.csv")
+        lag = self.record_dt
+        pd.DataFrame([r["time"] - lag for r in log]).to_csv(base + "shapeTimes.csv")
+        pd.DataFrame({"time": np.asarray(self.field_log["t"]) - lag}).to_csv(base + "chemTimes.csv")
+        if xml:
+            for name in ("cytosol", "membrane"):
+                _write_xml_td(self.field_log[name], base + name + ".xml")
         for key, fname in (("phi", "phi"), ("hmean", "hmean"), ("theta", "theta"), ("rp", "rp"),
                            ("sstart", "sstart"), ("location", "locations"), ("mConc", "mConc"),
                            ("cConc", "cConc"), ("phitot", "phitot"), ("height", "height"),
@@ -275,5 +299,19 @@ class Dendrite:
         return base
 
     def n_spines_history(self):
+        """(times, number of spines) at each shape update."""
         return np.array([r["time"] for r in self.shape_log]), \
             np.array([len(r["uid"]) for r in self.shape_log])
+
+
+def _write_xml_td(rows, filename):
+    """Same file format as writeXML.writeXML_td() in the figure folders, but it
+    always writes a fresh file (writeXML appends to an existing one)."""
+    import os
+    import xml.etree.ElementTree as ET
+    tagname = os.path.basename(filename)
+    root = ET.Element("Data")
+    for i, row in enumerate(rows):
+        e = ET.SubElement(root, "time_d" + str(i) + tagname)
+        e.text = "".join(str(float(v)) + " " for v in row) + "\n"
+    ET.ElementTree(root).write(filename)

@@ -84,6 +84,17 @@ class EnergyParams:
         return replace(self, **kw)
 
 
+# Named parameter sets.  The EnergyParams() defaults are the first submission.
+PAPER_PARAMS = {
+    # tag v1-submission: all figures
+    "v1": EnergyParams(),
+    # revised version (main @ d590f4f): Figs 1-3, 5, Supp Figs 1, 2, 4, 8
+    "v2": EnergyParams(khat_kT=120.0, k_agg=-100.0),
+    # revised version, Fig 4 and Supp Fig 3 (signalling vs experiment) still use these
+    "v2_chem": EnergyParams(khat_kT=40.0, k_agg=-45.0),
+}
+
+
 # ---------------------------------------------------------------------------
 # Vectorised geometry / energy kernels (work on scalars or numpy arrays).
 # ---------------------------------------------------------------------------
