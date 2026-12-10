@@ -1,4 +1,4 @@
-# protospine — condensed proto-spine model
+# protospine_1st_order — condensed proto-spine model
 
 A single, tested implementation of the IRSp53 proto-spine energy and the
 dendrite-level simulation that was duplicated across `Fig1/` and
@@ -18,22 +18,22 @@ dendrite-level simulation that was duplicated across `Fig1/` and
 ```bash
 cd proto_spines
 # revised paper (default, --paper v2: k_hat 120 kT, k_agg -100, threshold 0.1 uM)
-python3 -m protospine.events formation                                 # Fig 3 H: N=1, 0.4/0.6/0.8 uM
-python3 -m protospine.events merger                                    # Fig 3 G: 0.8 uM, 0.5 um, 5 s
-python3 -m protospine.events competition                               # Fig 3 D-F: 0.4 uM, 0.3/0.5/1.0 um, 25 s
-python3 -m protospine.events spine_count --conc 0.4 --spacing 0.5      # Fig 3 A: N=4, delay 2 s, 182 s
-python3 -m protospine.events fig3_1min --jobs 16 --outdir runs/1_minute    # Fig3/1_minute grid, 163 runs
-python3 -m protospine.events fig3_3min --jobs 16 --outdir runs/3_minutes   # Fig3/3_minutes grid, 63 runs
+python3 -m protospine_1st_order.events formation                                 # Fig 3 H: N=1, 0.4/0.6/0.8 uM
+python3 -m protospine_1st_order.events merger                                    # Fig 3 G: 0.8 uM, 0.5 um, 5 s
+python3 -m protospine_1st_order.events competition                               # Fig 3 D-F: 0.4 uM, 0.3/0.5/1.0 um, 25 s
+python3 -m protospine_1st_order.events spine_count --conc 0.4 --spacing 0.5      # Fig 3 A: N=4, delay 2 s, 182 s
+python3 -m protospine_1st_order.events fig3_1min --jobs 16 --outdir runs/1_minute    # Fig3/1_minute grid, 163 runs
+python3 -m protospine_1st_order.events fig3_3min --jobs 16 --outdir runs/3_minutes   # Fig3/3_minutes grid, 63 runs
 # first submission (tag v1-submission: k_hat 40 kT, k_agg -60, threshold 0.4 uM)
-python3 -m protospine.events merger --paper v1                         # 1.4 uM, 0.8 um, 5 s (Fig 2D)
-python3 -m protospine.events competition --paper v1                    # 1.4 uM, 0.6..2.0 um, 25 s
+python3 -m protospine_1st_order.events merger --paper v1                         # 1.4 uM, 0.8 um, 5 s (Fig 2D)
+python3 -m protospine_1st_order.events competition --paper v1                    # 1.4 uM, 0.6..2.0 um, 25 s
 # options
-python3 -m protospine.events competition --backend moose --spacing 1.0 # same on MOOSE
-python3 -m protospine.events formation --khat 80 --kagg -90            # override the paper's values
-python3 -m protospine.events formation --conc 0.05 --inactive 2.5 \
+python3 -m protospine_1st_order.events competition --backend moose --spacing 1.0 # same on MOOSE
+python3 -m protospine_1st_order.events formation --khat 80 --kagg -90            # override the paper's values
+python3 -m protospine_1st_order.events formation --conc 0.05 --inactive 2.5 \
         --source 9.5 10.5 0.5                                          # local activation only
-python3 -m protospine.events formation --k71 0.05                      # turnover option 7.1
-python3 -m pytest protospine/tests -q                                  # ~2.5 min
+python3 -m protospine_1st_order.events formation --k71 0.05                      # turnover option 7.1
+python3 -m pytest protospine_1st_order/tests -q                                  # ~2.5 min
 ```
 
 `--outdir` writes `<tag>phi.csv, hmean.csv, theta.csv, rp.csv, sstart.csv,
@@ -54,9 +54,9 @@ also has `v2_chem` (k̂ 40 kT, k_agg −45) used by Fig 4 and Supp Fig 3.
 ## Python API
 
 ```python
-from protospine.energy import EnergyParams, ProtoSpine
-from protospine.backends import MooseRD, NumpyRD, load_kkit_into
-from protospine.dendrite import Dendrite, SpineSeed, ActivationSource, Turnover
+from protospine_1st_order.energy import EnergyParams, ProtoSpine
+from protospine_1st_order.backends import MooseRD, NumpyRD, load_kkit_into
+from protospine_1st_order.dendrite import Dendrite, SpineSeed, ActivationSource, Turnover
 
 P = EnergyParams(k_agg=-60, mu0_kcal=-4.5)
 s = ProtoSpine(location=10e-6, params=P)

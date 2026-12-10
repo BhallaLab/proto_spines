@@ -1,6 +1,6 @@
 """Regression tests: the ProtoSpine energy must equal the original totalEnergy.py.
 
-Run:  python3 -m pytest protospine/tests -q      (or python3 protospine/tests/test_energy.py)
+Run:  python3 -m pytest protospine_1st_order/tests -q      (or python3 protospine_1st_order/tests/test_energy.py)
 """
 import contextlib
 import io
@@ -15,7 +15,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, REPO)
-from protospine.energy import EnergyParams, ProtoSpine, total_energy_kT, NA  # noqa: E402
+from protospine_1st_order.energy import EnergyParams, ProtoSpine, total_energy_kT, NA  # noqa: E402
 
 KAGG, MU0 = -60.0, -4.5
 

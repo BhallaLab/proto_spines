@@ -2,7 +2,7 @@
 
 Survey date 2026-11-12. "Original" refers to the code in `Fig1/` and
 `source_codes_Fig2..5/`. All numbers below were measured, not estimated, unless
-marked otherwise. Scripts: `protospine/tests/`.
+marked otherwise. Scripts: `protospine_1st_order/tests/`.
 
 ---------------------------------------------------------------------------
 
@@ -256,7 +256,7 @@ threshold or when E*(N) of the dome exceeds the flat-membrane energy (from the
 * `class ShapeTable` with log-N grid splines of θ*, rm*, rp*, E*. This is built
   lazily and invalidated when Params change, so most updates are a table
   lookup (§6.9).
-* Unit tests against `protospine/tests/test_energy.py` values.
+* Unit tests against `protospine_1st_order/tests/test_energy.py` values.
 
 **(b) MOOSE class `ProtoSpineManager`** (one object per dendritic compartment)
 
@@ -300,7 +300,7 @@ class ProtoSpineManager {
 * **Threads.** Spines are independent within an update, so use the same thread
   pool that Ksolve uses.
 * **Python.** rdesigneur gets a `protoSpineDistrib = [['dend#', paramsDict]]`
-  entry. `protospine/dendrite.py` becomes a thin wrapper, and the NumPy backend
+  entry. `protospine_1st_order/dendrite.py` becomes a thin wrapper, and the NumPy backend
   stays as the reference implementation for tests.
 
 Migration order: port (a) with tests, then wrap (a) in a Python extension

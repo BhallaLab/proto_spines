@@ -22,12 +22,12 @@ seeds at t = 1 + n*delay s, centred with spacing `spacing`,
 runtime = delay + 60 s (delay + 180 s for spine_count / fig3_3min).
 
 Examples
-    python3 -m protospine.events formation
-    python3 -m protospine.events merger --paper v1
-    python3 -m protospine.events competition --spacing 0.3 1.0 --backend moose
-    python3 -m protospine.events fig3_1min --jobs 16 --outdir runs/1_minute
-    python3 -m protospine.events fig3_3min --jobs 16 --outdir runs/3_minutes
-    python3 -m protospine.events formation --conc 0.2 --inactive 2.5 --source 9.5 10.5 0.5
+    python3 -m protospine_1st_order.events formation
+    python3 -m protospine_1st_order.events merger --paper v1
+    python3 -m protospine_1st_order.events competition --spacing 0.3 1.0 --backend moose
+    python3 -m protospine_1st_order.events fig3_1min --jobs 16 --outdir runs/1_minute
+    python3 -m protospine_1st_order.events fig3_3min --jobs 16 --outdir runs/3_minutes
+    python3 -m protospine_1st_order.events formation --conc 0.2 --inactive 2.5 --source 9.5 10.5 0.5
 """
 from __future__ import annotations
 

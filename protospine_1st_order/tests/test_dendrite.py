@@ -12,7 +12,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from protospine.events import run_one  # noqa: E402
+from protospine_1st_order.events import run_one  # noqa: E402
 
 # t, rm (nm), theta, phi, rp (nm) from the original run's CSV output
 ORIGINAL = [
@@ -81,7 +81,7 @@ def test_formation_matches_revised_paper():
 
 
 def test_paper_grids_match_run_scripts():
-    from protospine.events import PAPERS, tag_string
+    from protospine_1st_order.events import PAPERS, tag_string
     g1 = PAPERS["v2"]["grids"]["fig3_1min"]
     g3 = PAPERS["v2"]["grids"]["fig3_3min"]
     assert len(g1) == 163 and len(g3) == 63          # as in Fig3/README.md
