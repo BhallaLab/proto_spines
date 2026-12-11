@@ -1,8 +1,25 @@
-# protospine — condensed proto-spine model
+# protospine_2nd_order — revised proto-spine model
 
-This package exists twice, as `proto_spines/protospine_1st_order/` (reference:
-the model as published) and `proto_spines/protospine_2nd_order/` (model being
-revised). Below, `<pkg>` stands for either folder name.
+This is the revised model. `../protospine_1st_order/` is the published model,
+kept as the reference; the two packages share the same layout and API, and
+below `<pkg>` stands for either folder name.
+
+## What differs from protospine_1st_order
+
+| | 1st order (published) | 2nd order (this package) |
+|---|---|---|
+| Counting unit | "molecule" | IRSp53 **dimer** (N, phisat, mu0, k_agg, k_hat, concentrations) |
+| Membrane binding | bulk ⇌ membrane | dimer + 2 Cdc42 ⇌ dimer·Cdc42₂, Cdc42 abundant ⇒ pseudo-first order, Cdc42 absorbed into Kb |
+| Ideal entropy of membrane IRSp53 in E | twice: lattice φ ln φ **and** RT ln(memConc/cytConc), memConc ∝ φ | once (lattice); partition term is (μ0 + kT ln(c_sat/c))·N, so E₂ = E₁ − N kT ln φ |
+| Temperature | RT at 298.15 K, kT at 300 K | one: RT = kT (300 K) |
+| Rate modifier Kf/Kb | exp(−pot/RT), pot incl. μ0 + RT ln(m/c) ⇒ Nernst term counted twice, steady state m/c = e^{−μ/2kT} | (v_mem/V)·exp(−μ_mod/kT), μ_mod = dE/dN − kT ln(memConc/c) ⇒ steady state is dE/dN = 0 |
+| Curvature mismatch in rate | (2H − Cp)² (energy uses (H − Cp)²) | (H − Cp)², as in the energy |
+| +RT from d(N ln N)/dN | missing in rate | not present: the energy no longer has that term |
+| Entropy for φ < 0.01 | ln φ switched off | no ln φ in the modifier; finite as φ → 0 |
+
+Parameter sets (`--paper v1|v2`) are the published values. They were fitted to
+the first-order model, so results here are not expected to match the paper
+until they are refitted.
 
 A single, tested implementation of the IRSp53 proto-spine energy and the
 dendrite-level simulation that was duplicated across `Fig1/` and
@@ -14,7 +31,7 @@ dendrite-level simulation that was duplicated across `Fig1/` and
 | `backends.py` | `MooseRD` (Ksolve+Dsolve on a CylMesh) and `NumpyRD` (dependency-free) reaction–diffusion backends; `load_kkit_into()` to bring in an upstream kkit model (e.g. `acc49_IR_v4_high_RT.g`) |
 | `dendrite.py` | `Dendrite` driver for one or more spines; `ActivationSource` (regional supply of active IRSp53); `Turnover` (options 7.1 / 7.2); `SpineSeed` |
 | `events.py` | presets + CLI for **formation**, **merger** (Fig 2D) and **competition** (Fig 3 D–G) |
-| `tests/` | regression against the original `totalEnergy.py` and a run of the original `makeNewSpine.py` |
+| `tests/` | consistency of the energy and rate law (dE/dN, steady state = energy minimum, single ideal-entropy term), optimiser, a formation run, grid definitions |
 | `NOTES.md` | energy consistency audit (1), efficiency (6), turnover (7), C++/MOOSE design (8) |
 
 ## Quick start
@@ -85,22 +102,9 @@ be = MooseRD(length=20e-6, extra_chem=lambda cp: load_kkit_into(
         G, cp, rename={"cytosol": "cytosol", "IRSp53_dimer": "inactive", "Rac_GDP": "rac_gdp"}))
 ```
 
-## Validation (2026-11-12, MOOSE 4.0.0.dev, scipy 1.16)
+## Validation
 
-* Energy equals `total_energy()` of every copy of `totalEnergy.py`, `prob_comp.py`
-  and `compute_geom.py` (0 difference on 2000 random shapes).
-* New optimiser reaches the same minimum as the original `trust-constr` call
-  (identical to 5 significant figures) at 4–60× less time and never hits NaNs.
-* Formation at 1.4 µM: rm, θ, φ, rp agree with the original
-  `source_codes_Fig3/makeNewSpine.py` to < 1 % from t = 3 s on (both backends).
-  Original: 10 min 17 s wall for 10 s simulated. Here: 1.7 s (NumPy), 71 s (MOOSE).
-
-* Revised paper (main @ d590f4f, `--paper v2`): N = 1 formation at 0.4 and 0.8 µM
-  matches the stored `Fig3/1_minute` output (rm, θ, rp within 1–2 nm up to 60 s;
-  `tests/test_dendrite.py::test_formation_matches_revised_paper`). The shape-update
-  schedule now mirrors `makeNewSpine.py`; with it, the 0.4 µM / 1.0 µm / 25 s
-  competition run reproduces the paper's update times and second-spine survival.
-  The full `fig3_1min` / `fig3_3min` grids have not yet been compared with `main`.
-
-`rate_mode="legacy"` (default) reproduces the published kinetics;
-`rate_mode="thermo"` uses the rate law that is consistent with the energy (see NOTES.md §1).
+Tests in `tests/` check internal consistency of the second-order theory; none
+compare with the published figures. The validation of the shared code (driver,
+backends, optimiser, schedule) against the original code is described in
+`../protospine_1st_order/README.md`.

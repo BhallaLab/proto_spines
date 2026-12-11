@@ -1,3 +1,9 @@
+> **Second-order package.** These notes were written for the published model
+> and are kept unchanged for reference. The issues in §1b (Nernst term counted
+> twice, (2H − Cp), missing +RT, φ < 0.01 switch) and the doubled ideal
+> entropy in the energy are fixed in this package; see README.md, "What
+> differs from protospine_1st_order".
+
 # Proto-spine code: consistency audit and design notes
 
 Survey date 2026-11-12. "Original" refers to the code in `Fig1/` and

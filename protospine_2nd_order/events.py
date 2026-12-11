@@ -1,5 +1,7 @@
 """
-Replicate the proto-spine events of the paper, for either version of the paper.
+Proto-spine events with the second-order (per-dimer) model, using the event
+settings and parameter values of either version of the paper.  Concentrations
+(--conc) are of active IRSp53 dimers.
 
 --paper v2 (default; revised version, main @ d590f4f, Fig3/README.md)
     k_hat = 120 kT, k_agg = -100, threshold 0.1 uM
@@ -93,7 +95,7 @@ def make_backend(kind, length, conc_mM, D_cyt, dt, inactive_mM=0.0):
 
 
 def run_one(event, conc_uM, spacing_um, paper="v2", ns=None, delay=None, length_um=20.0,
-            D_um2=0.4, backend="numpy", dt=1e-3, runtime=None, rate_mode="legacy", sources=(),
+            D_um2=0.4, backend="numpy", dt=1e-3, runtime=None, sources=(),
             inactive_uM=0.0, turnover=None, k_agg=None, khat=None, mu0=-4.5, threshold=None,
             settle=1.0, extra=None, outdir=None, xml=False, verbose=False):
     """Run one simulation.  `event` picks the defaults for ns/delay/runtime
@@ -116,7 +118,7 @@ def run_one(event, conc_uM, spacing_um, paper="v2", ns=None, delay=None, length_
     start = (L - (ns - 1) * sp) / 2.0
     seeds = [SpineSeed(settle + n * delay, start + n * sp) for n in range(ns)]
     be = make_backend(backend, L, conc_uM * 1e-3, D_um2 * 1e-12, dt, inactive_uM * 1e-3)
-    d = Dendrite(be, params, seeds=seeds, sources=sources, rate_mode=rate_mode,
+    d = Dendrite(be, params, seeds=seeds, sources=sources,
                  turnover=turnover, threshold=threshold, verbose=verbose)
     t0 = time.perf_counter()
     d.run(runtime)
@@ -177,7 +179,7 @@ def main(argv=None):
     ap.add_argument("event", choices=EVENTS + GRIDS)
     ap.add_argument("--paper", choices=list(PAPERS), default="v2",
                     help="parameter set and presets: v2 = revised paper (default), v1 = first submission")
-    ap.add_argument("--conc", type=float, nargs="+", help="bulk active IRSp53, uM")
+    ap.add_argument("--conc", type=float, nargs="+", help="bulk active IRSp53 dimer, uM")
     ap.add_argument("--spacing", type=float, nargs="+", help="seed spacing, um")
     ap.add_argument("--delay", type=float, help="s between seeds")
     ap.add_argument("--ns", type=int, help="number of seeds")
@@ -189,7 +191,6 @@ def main(argv=None):
     ap.add_argument("--D", type=float, default=0.4, help="cytosolic D, um^2/s")
     ap.add_argument("--dt", type=float, default=1e-3)
     ap.add_argument("--backend", choices=["numpy", "moose"], default="numpy")
-    ap.add_argument("--rate-mode", choices=["legacy", "thermo"], default="legacy")
     ap.add_argument("--source", type=float, nargs=3, action="append", metavar=("X0_UM", "X1_UM", "RATE"),
                     help="regional activation inactive->active IRSp53 (repeatable)")
     ap.add_argument("--inactive", type=float, default=0.0, help="initial inactive IRSp53, uM")
@@ -209,7 +210,7 @@ def main(argv=None):
                  f"available: {', '.join(list(P['events']) + list(P['grids']))}")
     srcs = [ActivationSource(x0 * 1e-6, x1 * 1e-6, r) for x0, x1, r in (a.source or [])]
     common = dict(length_um=a.length, D_um2=a.D, backend=a.backend, dt=a.dt,
-                  rate_mode=a.rate_mode, sources=srcs, inactive_uM=a.inactive,
+                  sources=srcs, inactive_uM=a.inactive,
                   turnover=Turnover(k71=a.k71, k_hydro=a.k_hydro, k_release=a.k_release),
                   k_agg=a.kagg, khat=a.khat, threshold=a.threshold, xml=a.xml,
                   verbose=a.verbose)

@@ -11,8 +11,26 @@ Geometry (all SI internally):
     alength = rm * theta  (arc length of the dome, the optimizer variable used
               in the original code, in um)
 
-The total energy is identical (to round-off) to total_energy() in every copy
-of totalEnergy.py in this repository; see tests/test_energy.py.
+Second-order revision (this package, protospine_2nd_order)
+----------------------------------------------------------
+* Counting unit is the IRSp53 *dimer*: phitot, phisat, mu0, k_agg, k_hat, Cp
+  and all concentrations refer to dimers.  Each subunit binds membrane Cdc42;
+  Cdc42 is taken to be abundant and uniform, so D + 2 Cdc42 <-> D.Cdc42_2 is
+  pseudo-first order in the dimer and the Cdc42 density is absorbed into Kb.
+* The energy counts the ideal entropy of membrane IRSp53 once.  The published
+  energy contained N kT ln(phi) twice: in the lattice mixing entropy and again
+  in the partition term RT ln(memConc/cytConc), because memConc = phi * c_sat.
+  Here the partition term is (mu0 + kT ln(c_sat / conc)) N, with
+  c_sat = phisat / (NA * thickness), so E_new = E_old - N kT ln(phi) (same mu0).
+* One temperature: RT per molecule = kB T (the published code mixed 298.15 K
+  in RT with 300 K in kBT).  mu0 is converted from kcal/mol directly.
+* The binding rate is derived from this energy (binding_rate()): mass action
+  carries the ideal ln(memConc/conc) term, the modifier carries everything
+  else, so the kinetic steady state is exactly dE/dN = 0.  This removes the
+  double-counted Nernst term, the (2H - Cp) mismatch, the missing +RT and the
+  phi < 0.01 entropy switch of chemModel.py.
+
+The first-order (published) model is kept unchanged in ../protospine_1st_order.
 """
 from __future__ import annotations
 
@@ -28,22 +46,22 @@ NA = 6.022140e23         # 1/mol
 
 @dataclass
 class EnergyParams:
-    """All physical parameters of the proto-spine energy.
+    """All physical parameters of the proto-spine energy, per IRSp53 dimer.
 
-    Defaults are the values used for the published figures.
+    Defaults are the values of the first submission (fitted to the first-order
+    model; they may need refitting for this one).
     """
-    T: float = 300.0                 # K, used for kBT
-    RT_J_per_mol: float = 2479.0     # J/mol. NB: 2479 J/mol is 298.15 K, not 300 K (legacy)
-    RT_kcal_per_mol: float = 0.593   # used only to convert mu0 from kcal/mol
+    T: float = 300.0                 # K
     k_bend_kT: float = 60.0          # membrane bending rigidity, units of kBT
     khat_kT: float = 40.0            # IRSp53 curvature-mismatch rigidity, units of kBT
     kentropy_kT: float = 1.0         # mixing entropy prefactor, units of kBT
     fs: float = 55e-7                # membrane tension, N/m
     Cp: float = 1.0 / 20e-9          # spontaneous curvature of IRSp53 I-BAR, 1/m
-    phisat: float = 1.0 / 50e-18     # saturating areal density, molecules/m^2
+    phisat: float = 1.0 / 50e-18     # saturating areal density, dimers/m^2
     thickness: float = 5e-9          # membrane-bound layer thickness, m
     dend_dia: float = 1e-6           # dendrite diameter, m
-    mu0_kcal: float = -4.5           # standard binding free energy, kcal/mol
+    mu0_kcal: float = -4.5           # standard binding free energy per dimer, kcal/mol
+                                     # (transfer between equal membrane-layer and bulk conc.)
     k_agg: float = -60.0             # aggregation coefficients (dimensionless)
     k_agg2: Optional[float] = None   # default: -k_agg/2 (as in all figures)
 
@@ -53,8 +71,8 @@ class EnergyParams:
         return KB * self.T
 
     @property
-    def RT(self) -> float:           # J/molecule
-        return self.RT_J_per_mol / NA
+    def RT(self) -> float:           # J per dimer; same temperature as KBT
+        return self.KBT
 
     @property
     def k_bend(self) -> float:
@@ -69,8 +87,13 @@ class EnergyParams:
         return self.kentropy_kT * self.KBT
 
     @property
-    def mu0(self) -> float:          # J/molecule
-        return self.mu0_kcal / self.RT_kcal_per_mol * self.RT
+    def mu0(self) -> float:          # J per dimer
+        return self.mu0_kcal * 4184.0 / NA
+
+    @property
+    def c_sat(self) -> float:
+        """Membrane-layer concentration at phi = 1 (mol/m^3 == mM); memConc = phi * c_sat."""
+        return self.phisat / (NA * self.thickness)
 
     @property
     def kagg2(self) -> float:
@@ -110,8 +133,8 @@ def saddle_area(rm, theta, rp):
 def energy_terms(P: EnergyParams, rm, theta, rp, phitot, conc):
     """Individual energy terms in Joules.
 
-    rm, rp in m; theta in rad; phitot = number of membrane IRSp53 in the dome;
-    conc = bulk (cytosolic) concentration of active IRSp53 in mol/m^3 (== mM).
+    rm, rp in m; theta in rad; phitot = number of membrane IRSp53 dimers in the
+    dome; conc = bulk concentration of active IRSp53 dimers in mol/m^3 (== mM).
     """
     KBT = P.KBT
     area = dome_area(rm, theta)
@@ -119,7 +142,6 @@ def energy_terms(P: EnergyParams, rm, theta, rp, phitot, conc):
     r0 = (rm + rp) * np.sin(theta)
     r_psi = rm * np.sin(theta)
     s_area = saddle_area(rm, theta, rp)
-    mem_conc = phitot / (NA * area * P.thickness)
 
     t = {}
     t["mismatch"] = 0.5 * P.khat * (phitot / P.phisat) * (1.0 / rm - P.Cp) ** 2
@@ -129,7 +151,8 @@ def energy_terms(P: EnergyParams, rm, theta, rp, phitot, conc):
     t["dome_tension"] = area * P.fs
     t["aggregation"] = area * KBT * P.phisat * (
         phi + 0.5 * P.k_agg * phi**2 + P.kagg2 * phi**3)
-    t["chem_partition"] = (P.RT * np.log(mem_conc / conc) + P.mu0) * phitot
+    # ideal membrane entropy is in "entropy"; only the bulk side appears here
+    t["chem_partition"] = (P.mu0 + P.RT * np.log(P.c_sat / conc)) * phitot
     t["saddle_tension"] = s_area * P.fs
     t["saddle_bending"] = (s_area * 0.5 * P.k_bend * (0.5 * (1.0 / rp + 1.0 / r_psi)) ** 2
                            + s_area * 0.5 * P.k_bend / (rp * r_psi)
@@ -146,25 +169,25 @@ def total_energy_kT(P: EnergyParams, rm, theta, rp, phitot, conc):
 
 
 # ---------------------------------------------------------------------------
-# Chemical potential of a membrane IRSp53 in a dome: drives cyt->mem binding.
+# Potential of a membrane IRSp53 dimer in a dome: drives cyt->mem binding.
 # ---------------------------------------------------------------------------
-def mu_excess(P: EnergyParams, H, phi, mode="thermo"):
-    """Mechanical + aggregation + entropic potential per molecule (J).
-
-    mode="thermo": exact d(E_dome)/d(phitot) at fixed shape, i.e. consistent
-                   with energy_terms() (mean curvature H = 1/rm).
-    mode="legacy": the expression used in chemModel.py of Figs 2-5, which uses
-                   (2H - Cp) and switches off ln(phi) for phi < 0.01.
-    """
-    KBT = P.KBT
-    agg = KBT * (1.0 + P.k_agg * phi + 3.0 * P.kagg2 * phi**2)
-    if mode == "legacy":
-        mis = 0.5 * P.khat / P.phisat * (2.0 * H - P.Cp) ** 2
-        ent = KBT * (np.log(phi + (phi < 1e-2) * 1.0) - np.log(1.0 - phi))
-    else:
-        mis = 0.5 * P.khat / P.phisat * (H - P.Cp) ** 2
-        ent = KBT * (np.log(phi) - np.log(1.0 - phi))
+def mu_dome(P: EnergyParams, H, phi):
+    """d(E_dome)/d(phitot) at fixed shape, excluding the partition term (J/dimer):
+    mismatch + lattice entropy kT ln(phi/(1-phi)) + aggregation.  H = 1/rm."""
+    mis = 0.5 * P.khat / P.phisat * (H - P.Cp) ** 2
+    ent = P.kentropy * (np.log(phi) - np.log(1.0 - phi))
+    agg = P.KBT * (1.0 + P.k_agg * phi + 3.0 * P.kagg2 * phi**2)
     return mis + ent + agg
+
+
+def mu_modifier(P: EnergyParams, H, phi):
+    """The part of dE/dN that is not supplied by mass action (J/dimer).
+
+    dE/dN = kT ln(memConc / conc) + mu_modifier, with memConc = phi * c_sat,
+    so the ideal kT ln(phi) is removed here; no logarithm of phi remains and
+    the expression is finite as phi -> 0.
+    """
+    return mu_dome(P, H, phi) - P.RT * np.log(phi) + P.mu0
 
 
 # ---------------------------------------------------------------------------
@@ -182,8 +205,8 @@ class ProtoSpine:
     """A single proto-spine: location, molecule count and dome/saddle shape.
 
     Shape parameters are stored in SI (rm, rp in m).  `phitot` is the number of
-    membrane-bound (Rac1.GTP.)IRSp53 in the dome, `conc` the local bulk active
-    IRSp53 concentration (mol/m^3 == mM) under the dome.
+    membrane-bound IRSp53 dimers in the dome, `conc` the local bulk active
+    IRSp53 dimer concentration (mol/m^3 == mM) under the dome.
     """
     location: float                      # m, centre of the dome along the dendrite
     params: EnergyParams = field(default_factory=EnergyParams)
@@ -191,7 +214,7 @@ class ProtoSpine:
     theta: float = 0.2
     rm: float = 0.5e-6
     rp: float = 0.5e-6
-    conc: Optional[float] = None         # None => no Nernst term (fresh dummy)
+    conc: Optional[float] = None         # None => fresh dummy, no bulk reference yet
     dummy: bool = False
     energy_kT: float = np.nan
     uid: int = -1
@@ -261,6 +284,7 @@ class ProtoSpine:
 
     @property
     def mem_conc(self):
+        """Dimer concentration in the membrane layer (mM) = phi * c_sat."""
         return self.phitot / (NA * self.area * self.params.thickness)
 
     def overlaps(self, other: "ProtoSpine") -> bool:
@@ -286,33 +310,31 @@ class ProtoSpine:
     def total_energy(self, phitot=None, conc=None):
         return sum(self.energy_terms(phitot, conc).values())
 
-    def chem_potential(self, mode="thermo"):
-        """Potential (J/molecule) for moving one IRSp53 from bulk into this dome.
-
-        mode="legacy" reproduces pot_eval + pot_nernst in chemModel.py, incl. the
-        Nernst term  mu0 + RT ln(memConc/cytConc)  (0 for a fresh dummy).
-        mode="thermo" is d(E)/d(phitot) of the energy that is minimised (adds RT).
-        """
+    def chem_potential(self):
+        """dE/dN (J/dimer) for moving one dimer from bulk into this dome at fixed
+        shape.  Zero at chemical equilibrium.  A fresh dummy (conc None) has no
+        bulk reference and returns the dome part only."""
         P = self.params
-        mu = mu_excess(P, self.H, self.phi, mode) + P.mu0
-        if self.conc is None:      # dummy: memConc = cytConc = 0 -> log(1) = 0
+        mu = mu_dome(P, self.H, self.phi) + P.mu0
+        if self.conc is None:
             return mu
-        return mu + P.RT * np.log(self.mem_conc / self.conc) + (P.RT if mode == "thermo" else 0.0)
+        return mu + P.RT * np.log(P.c_sat / self.conc)
 
-    def binding_rate(self, Kb, n_dome_voxels, voxel_volume, mode="legacy"):
-        """First-order cyt->mem rate (1/s) per dome voxel.
+    def binding_rate(self, Kb, n_dome_voxels, voxel_volume):
+        """First-order cyt->mem rate constant Kf (1/s) for each dome voxel.
 
-        legacy : Kf = Kb exp(-mu/RT), mu incl. Nernst term (as published).
-        thermo : mass action already carries the concentration ratio, so only
-                 the excess + standard potentials enter, with the dome/voxel
-                 volume ratio.  The steady state then coincides with dE/dN = 0.
+        The membrane pool of a voxel is stored per voxel volume V, so its
+        concentration m relates to the dome's memConc by memConc = m V / v_mem,
+        v_mem = dome area * thickness / n_dome_voxels.  Mass action at steady
+        state gives m / c = Kf / Kb; with
+
+            Kf = Kb (v_mem / V) exp(-mu_modifier / kT)
+
+        that is kT ln(memConc / c) + mu_modifier = dE/dN = 0.
         """
         P = self.params
-        if mode == "legacy":
-            return Kb * np.exp(-self.chem_potential("legacy") / P.RT)
         v_mem_per_vox = self.area * P.thickness / n_dome_voxels
-        mu = mu_excess(P, self.H, self.phi, "thermo") + P.mu0 + P.RT
-        return Kb * (v_mem_per_vox / voxel_volume) * np.exp(-mu / P.RT)
+        return Kb * (v_mem_per_vox / voxel_volume) * np.exp(-mu_modifier(P, self.H, self.phi) / P.RT)
 
     # ---- shape optimisation ----------------------------------------------------
     def _decode(self, u, phitot):
@@ -379,50 +401,6 @@ class ProtoSpine:
         self.phitot, self.conc, self.dummy = phitot, conc, False
         self.energy_kT = best.fun
         return best
-
-    def optimize_legacy(self, phitot=None, conc=None, branch="high", n_restart=20, seed=None):
-        """Exactly the trust-constr call used in makeNewSpine.py (for regression)."""
-        from scipy.optimize import LinearConstraint, NonlinearConstraint
-        import random
-        if seed is not None:
-            random.seed(seed)
-        phitot = self.phitot if phitot is None else phitot
-        conc = self.conc if conc is None else conc
-        P = self.params
-        lims = HIGH_PHI if branch == "high" else LOW_PHI
-
-        def f(x):
-            al, th, rp = x[0] * 1e-6, x[1], x[2] * 1e-6
-            return total_energy_kT(P, al / th, th, rp, phitot, conc)
-
-        def calc_phi(x):
-            return phitot / (dome_area(x[0] / x[1] * 1e-6, x[1]) * P.phisat)
-        cons = [LinearConstraint([[1, 0, 0]], [0.001], [5.0]),
-                LinearConstraint([[0, 1, 0]], [0.01], [1.5]),
-                LinearConstraint([[0, 0, 1]], [0.001], [5.0]),
-                NonlinearConstraint(calc_phi, *lims)]
-        x0 = np.array([0.5, 0.5, 0.5])
-        ret = None
-        for it in range(n_restart):
-            try:
-                with np.errstate(all="ignore"):
-                    r = optimize.minimize(f, x0, method="trust-constr", constraints=cons)
-                ok = r.success and lims[0] <= calc_phi(r.x) <= lims[1]
-                if ret is None or (ok and r.fun < ret.fun):
-                    ret = r
-                if ok:
-                    break
-            except ValueError:   # "array must not contain infs or NaNs"
-                pass
-            x0 = np.array([random.uniform(0.001, 1.0) for _ in range(3)])
-        if ret is None:
-            raise RuntimeError("legacy optimiser failed on every restart")
-        self.theta = ret.x[1]
-        self.rm = ret.x[0] * 1e-6 / ret.x[1]
-        self.rp = ret.x[2] * 1e-6
-        self.phitot, self.conc, self.dummy = phitot, conc, False
-        self.energy_kT = ret.fun
-        return ret
 
     # ---- merging -------------------------------------------------------------
     @staticmethod

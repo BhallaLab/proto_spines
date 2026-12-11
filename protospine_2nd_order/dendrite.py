@@ -13,7 +13,8 @@ essential_lists()/update()/magic_diff() from makeNewSpine.py:
   4. re-define the runs as the voxels under each new dome and repeat 2-3
      (up to n_iter times; stops early when footprints stop changing);
   5. spread the membrane molecules of each dome uniformly over its voxels;
-  6. set the per-voxel cyt->mem binding rate from each spine's potential.
+  6. set the per-voxel cyt->mem binding rate from each spine's potential
+     (ProtoSpine.binding_rate: steady state = energy minimum, per dimer).
 
 Upstream chemistry that supplies active IRSp53 to particular regions is given
 as `sources` (ActivationSource objects or any callable (x, t) -> rate array),
@@ -72,14 +73,14 @@ class SpineSeed:
 
 class Dendrite:
     def __init__(self, backend, params: Optional[EnergyParams] = None, Kb: float = 40.0,
-                 threshold: float = 4e-4, shape_dt: float = 0.2, rate_mode: str = "legacy",
+                 threshold: float = 4e-4, shape_dt: float = 0.2,
                  n_iter: int = 6, mem_min: float = 0.1, seeds: Sequence[SpineSeed] = (),
                  sources: Sequence[Callable] = (), turnover: Optional[Turnover] = None,
                  record_dt: float = 0.05, verbose: bool = False):
         self.be = backend
         self.P = params or EnergyParams()
         self.Kb, self.threshold, self.shape_dt = Kb, threshold, shape_dt
-        self.rate_mode, self.n_iter, self.mem_min = rate_mode, n_iter, mem_min
+        self.n_iter, self.mem_min = n_iter, mem_min
         self.seeds = sorted(seeds, key=lambda s: s.time)
         self.sources = list(sources)
         self.turnover = turnover or Turnover()
@@ -203,7 +204,7 @@ class Dendrite:
         kf = np.zeros(self.be.n_vox)
         for s in self.spines:
             a, b = s.dome_voxels(self.be.diffL, self.be.n_vox)
-            kf[a:b + 1] = s.binding_rate(self.Kb, b - a + 1, self.be.vox_vol, self.rate_mode)
+            kf[a:b + 1] = s.binding_rate(self.Kb, b - a + 1, self.be.vox_vol)
         self.be.set_rate("bind", kf)
 
     def _apply_sources(self, t):
