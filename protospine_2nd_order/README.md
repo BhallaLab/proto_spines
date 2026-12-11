@@ -30,6 +30,8 @@ dendrite-level simulation that was duplicated across `Fig1/` and
 | `energy.py` | `EnergyParams` (all constants), `ProtoSpine` (geometry, energy terms, chemical potential, binding rate, shape optimisation, merging, outline) |
 | `backends.py` | `MooseRD` (Ksolve+Dsolve on a CylMesh) and `NumpyRD` (dependency-free) reaction–diffusion backends; `load_kkit_into()` to bring in an upstream kkit model (e.g. `acc49_IR_v4_high_RT.g`) |
 | `dendrite.py` | `Dendrite` driver for one or more spines; `ActivationSource` (regional supply of active IRSp53); `Turnover` (options 7.1 / 7.2); `SpineSeed` |
+| `hydrolysis.py` | two-species (GTP/GDP form) dome energy and the analysis of NUCLEATION.md §9; `python3 -m <pkg>.hydrolysis` |
+| `NUCLEATION.md` | nucleation, survival, turnover and hydrolysis analysis for this model |
 | `events.py` | presets + CLI for **formation**, **merger** (Fig 2D) and **competition** (Fig 3 D–G) |
 | `tests/` | consistency of the energy and rate law (dE/dN, steady state = energy minimum, single ideal-entropy term), optimiser, a formation run, grid definitions |
 | `NOTES.md` | energy consistency audit (1), efficiency (6), turnover (7), C++/MOOSE design (8) |

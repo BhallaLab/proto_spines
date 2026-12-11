@@ -1,9 +1,18 @@
-# Nucleation of proto-spines in the second-order model
+# Nucleation, survival and turnover of proto-spines in the second-order model
 
 Estimate made on 2026-12-11 with the `v2` parameter set (k̂ = 120 kT,
 k_agg = −100, k_agg2 = 50, μ0 = −4.5 kcal/mol = −7.55 kT, phisat = 1 dimer per
-50 nm², Kb = 40 /s, dendrite diameter 1 µm). All counts are IRSp53 dimers, and
-concentrations are of active dimers.
+50 nm², Kb = 40 /s, dendrite diameter 1 µm, bulk D = 0.4 µm²/s). All counts
+are IRSp53 dimers, and concentrations are of active dimers.
+
+Sections 1–5 deal with how a proto-spine forms (nucleation). Section 6 asks how
+long a formed spine survives when the bulk concentration drops, without
+turnover; section 7 adds the turnover options 7.1 and 7.2 of NOTES.md and
+their effect on survival and on nucleation. Section 9 asks what happens if GTP
+hydrolysis also weakens the aggregation or the membrane affinity of IRSp53,
+and how that changes disassembly. Turnover rates used as examples
+are those of NOTES.md §7 (k71 = 0.05 /s; k_hydro = 0.05 /s,
+k_release = 0.2 /s); they are illustrative, not fitted.
 
 ## Terms and symbols
 
@@ -86,6 +95,50 @@ package.
 | waiting time | Mean time to the first nucleation on a 20 µm dendrite, 1/(20 J). |
 | CNT | Classical nucleation theory, the framework of section 3. |
 | Poisson process | Events occurring independently at random with a given rate; proposed for adding nucleation to the driver. |
+
+**Survival and turnover**
+
+| Term | Meaning |
+|---|---|
+| c* | Bulk concentration at which a dome of N dimers is in equilibrium, dE/dN = 0. Below c* it loses dimers; above it, it gains them. |
+| c∞ | Bulk active concentration far from any spine, as set by upstream signalling. |
+| c_loc | Bulk concentration right next to a spine. |
+| turnover | Irreversible removal of bound dimers by GTP hydrolysis on the partner GTPase (Rac1 in NOTES.md; Cdc42 in the second-order model). Not part of the energy; it drives the system out of equilibrium. |
+| inactive IRSp53 | Dimers in the bulk that cannot bind the membrane until re-activated. Turnover returns dimers to this pool. |
+| 7.1, k71 (`Turnover.k71`) | Option 7.1: bound GTPase·IRSp53 → inactive IRSp53 + GTPase·GDP, in one first-order step at rate k71 per bound dimer. |
+| 7.2, k_hydro, k_release (`Turnover.k_hydro`, `Turnover.k_release`) | Option 7.2: two steps. Hydrolysis on the membrane (rate k_hydro) makes a GDP form that stays in the dome but can no longer unbind back to the active bulk; it is then released (rate k_release) as inactive IRSp53. |
+| N_T, N_D | Option 7.2: numbers of GTP-form and GDP-form dimers in a dome. |
+| `gdp_counts` | Option 7.2 setting (default True): the GDP form still counts toward N and φ, i.e. it still shapes the dome. |
+| k_eff | Effective removal rate per bound dimer: k71 for 7.1; 1/(1/k_hydro + 1/k_release) for 7.2 with `gdp_counts` True. 1/k_eff is the mean time a dimer spends in the dome before removal. |
+| activation, k_a | Conversion of inactive to active IRSp53 by upstream signalling (`activate` reaction). |
+| deactivation, k_d | Basal conversion of active bulk IRSp53 back to inactive (`deact` reaction), rate k_d per dimer. Sets how far an active dimer diffuses before it is lost. |
+| λ | Diffusion length of active IRSp53 in the bulk, √(D/k_d). |
+| D | Diffusion coefficient of IRSp53 in the bulk, 0.4 µm²/s. |
+| A | Cross-sectional area of the dendrite, π (0.5 µm)² = 0.785 µm². |
+| F | Supply: rate at which active dimers reach a spine by diffusion, dimers/s. |
+| sink | A spine that binds every active dimer reaching it, so that c_loc ≪ c∞. |
+| N_ss | Steady-state size of a spine with turnover, where supply F equals removal k_eff · N. |
+| depletion zone | The region around a spine where the bulk is drawn down, c(x) = c∞ (1 − e^{−\|x\|/λ}), x measured from the spine. |
+| t_half | Time for a spine to go halfway from its old size to its new steady size after a change in c∞. |
+| c_loss | The c∞ below which a spine with turnover cannot be maintained (N_ss < N*). |
+
+**Effects of hydrolysis (section 9)**
+
+| Term | Meaning |
+|---|---|
+| GTP form, GDP form | Bound dimers before and after GTP hydrolysis on their GTPase partner (option 7.2). Numbers N_T and N_D. |
+| f | GDP fraction of a dome, N_D/(N_T + N_D). |
+| φ_T, φ_D | Areal fractions of the GTP and GDP forms; φ = φ_T + φ_D. |
+| α | Relative aggregation strength of the GDP form: 1 = unchanged by hydrolysis, 0 = no aggregation. Axis (a). |
+| φ_a | Aggregating fraction, φ_T + α φ_D, which replaces φ in the aggregation terms of E. |
+| μ0_D, δμ0 | Binding free energy of the GDP form, and its loss of membrane affinity δμ0 = μ0_D − μ0 (kT; positive = weaker binding). Axis (b). |
+| μ_T | dE/dN_T of the GTP form at the optimal shape, including the partition term. Negative: fresh GTP-form dimers still bind. |
+| μ_mod,D | The GDP form's equivalent of μ_mod: mismatch + crowding −kT ln(1 − φ) + its aggregation, without the ideal ln φ_D term. |
+| dD | μ_mod,D in the dome minus μ_mod,D of an isolated GDP dimer on flat membrane (kT). Negative: the dome holds GDP dimers more tightly. |
+| k_r | Release rate of a GDP-form dimer, Kb · e^{δμ0} · e^{dD}. Replaces the constant k_release of section 7. |
+| f_ss | Steady GDP fraction with supply, from f/(1 − f) = k_hydro/k_r(f). |
+| collapse | The optimal shape switching from a dome to a flat, dilute layer (φ < 0.05, μ_T > 0); the spine disappears. |
+| frozen scaffold | Regime in which the GDP form keeps its cohesion and affinity, accumulates, and is released only over hours. |
 
 ## 1. Why the second-order model needs a nucleation step
 
@@ -228,8 +281,167 @@ Details for each case (J per µm of dendrite):
   existing dome optimisation and growth then take over.
 * New parameter: ε (`edge_kT`). Keep the fixed seeds (`SpineSeed`) as an option
   for reproducing the figure layouts.
+* Turnover (`Turnover`) and activation/deactivation are already implemented in
+  the driver and backends; section 7 describes what they should do once
+  nucleation is added. The spine-removal rule should become: remove a spine
+  when N falls below N*(c_loc), rather than the fixed `threshold`.
 
-## 6. Reproducing the numbers
+## 6. Survival of a formed spine without turnover
+
+Take a dome formed at N = 1000 dimers at 0.8 µM: φ = 0.49, rm = 132 nm,
+θ = 1.50, rp = 60 nm, height 178 nm. Its optimal shape depends only on N; a
+change in c only shifts the partition term, so
+
+    dE/dN(N, c) = dE/dN(N, 0.8 µM) + kT ln(0.8 µM / c)
+
+The dome loses dimers only where dE/dN > 0. Without an edge energy, the
+optimal cluster has dE/dN < 0 at every size from N = 1000 down to N = 1; the
+least favourable is a flat patch of about 45 dimers.
+
+| c (µM) | dE/dN at N = 1000 (kT) | dE/dN at N ≈ 45 (kT) |
+|---|---|---|
+| 0.8 | −4.96 | −3.99 |
+| 0.7 | −4.83 | −3.85 |
+| 0.6 | −4.68 | −3.70 |
+| 0.5 | −4.49 | −3.52 |
+| 0.4 | −4.27 | −3.30 |
+| 0.3 | −3.98 | −3.01 |
+| 0.2 | −3.58 | −2.60 |
+| 0.1 | −2.88 | −1.91 |
+
+* c* is 5.6 nM for N = 1000 and 14.8 nM for the least favourable size. Every
+  concentration in the table is far above c*, so **without turnover the spine
+  survives indefinitely** and keeps growing, slowly at 0.1 µM. With a finite
+  bulk pool it grows until the bulk is drawn down to about c*, and then
+  coexists with it: the spine behaves like a condensed phase.
+* Random dissolution would mean climbing several thousand kT (G(1000) is about
+  −2900 kT even at 0.1 µM). The edge energy of section 3 adds only
+  ε√π/√N ≈ 0.3 kT per dimer at N = 1000 (ε = 5.75 kT) and does not change this.
+* The driver's existence `threshold` (0.1 µM of total local IRSp53) would not
+  remove it either: a 1000-dimer dome over 14 voxels holds about 8 µM.
+* If c∞ falls below c*, the dome dissolves, but slowly: each released dimer
+  raises c_loc back towards c*, so loss is limited by released dimers
+  diffusing away and being deactivated, at about 2·A·NA·c*·√(D k_d)
+  ≈ 0.3–3 dimers/s for k_d = 0.01–1 /s. A 1000-dimer dome would take
+  roughly 5–50 min.
+
+## 7. Turnover
+
+The turnover options of NOTES.md §7 are implemented in the driver
+(`Turnover(k71, k_hydro, k_release, gdp_counts)`). Their theory carries over to
+the second-order model unchanged, because turnover is not part of the energy:
+it removes bound dimers irreversibly and returns them to the inactive bulk
+pool.
+
+### 7a. Turnover does not change the stability of a dome
+
+By detailed balance with the energy-derived rate law, binding into a dome is
+Kb·N·exp(−dE/dN / kT) and unbinding is Kb·N. With turnover at k_eff,
+
+    dN/dt = Kb·N·( exp(−dE/dN / kT) − 1 ) − k_eff·N
+
+The dome is in balance at dE/dN = −kT ln(1 + k_eff/Kb) ≈ −(k_eff/Kb) kT,
+which is −0.001 kT for k_eff = 0.05 /s. Turnover is therefore far too slow to
+affect a dome energetically. Its effect is that the dome becomes a permanent
+sink: binding is so fast that the dome draws c_loc down to about c* (nM) and
+holds it there. (For the N = 1000 dome, Kf ≈ 5 × 10⁴ /s per voxel, against
+diffusion across a voxel at D/(20 nm)² = 10³ /s.) The spine's size is then
+set by how fast active dimers reach it.
+
+### 7b. Supply and steady size
+
+With activation keeping the bulk at c∞ far away and deactivation at k_d, the
+steady bulk profile around a sink is c(x) = c∞ (1 − e^{−|x|/λ}), λ = √(D/k_d),
+and the supply from both sides is
+
+    F    = 2 · A · NA · c∞ · √(D k_d)
+    N_ss = F / k_eff
+
+On a 1 µm dendrite the bulk holds 473 dimers per µm per µM of c∞
+(378 per µm at 0.8 µM). At c∞ = 0.8 µM:
+
+| k_d (/s) | λ (µm) | F (dimers/s) | N_ss, 7.1 (k71 = 0.05 /s) | N_ss, 7.2 (k_eff = 0.04 /s) |
+|---|---|---|---|---|
+| 0.01 | 6.3 | 48 | 957 | 1197 |
+| 0.1 | 2.0 | 151 | 3027 | 3784 |
+| 1 | 0.63 | 479 | 9572 | 11965 |
+
+* For 7.2 with `gdp_counts` True, the dome holds both forms in the ratio
+  N_D/N_T = k_hydro/k_release (0.25 here), so the total is
+  F·(1/k_hydro + 1/k_release). With `gdp_counts` False only N_T = F/k_hydro
+  shapes the dome.
+* k_d = 0.01 /s with the example turnover rates gives a spine of about 1000
+  dimers at 0.8 µM, the case of section 6.
+* Turnover returns dimers to the inactive pool near the spine. If they are
+  re-activated before diffusing away, the supply is larger than F; the
+  formula assumes the inactive pool behaves as a large reservoir.
+
+### 7c. Survival after a drop in concentration
+
+Since N_ss ∝ c∞, a spine at N = 1000 at 0.8 µM relaxes to
+N_ss(c) = 1000 · c/0.8 µM when c∞ drops. It is lost only if N_ss falls below
+the critical size N*(c∞) of section 3. That is the right criterion: a cluster
+smaller than N*(c∞) cannot hold together even if the bulk next to it were at
+c∞, because its edge cost per dimer, ε√π/√N, exceeds the driving force |Δμ|.
+
+| c (µM) | N_ss | N* (ε = 5.75 kT) | N* (ε = 4.5 kT) | Survives? | t_half, 7.1 | t_half, 7.2 |
+|---|---|---|---|---|---|---|
+| 0.8 | 1000 | 6.5 | 4.0 | yes | – | – |
+| 0.7 | 875 | 6.9 | 4.2 | yes | 14 s | 15 s |
+| 0.6 | 750 | 7.5 | 4.6 | yes | 14 s | 15 s |
+| 0.5 | 625 | 8.3 | 5.1 | yes | 14 s | 15 s |
+| 0.4 | 500 | 9.4 | 5.8 | yes | 14 s | 15 s |
+| 0.3 | 375 | 11.3 | 6.9 | yes | 14 s | 15 s |
+| 0.2 | 250 | 15.1 | 9.2 | yes | 14 s | 15 s |
+| 0.1 | 125 | 27.9 | 17.1 | yes | 14 s | 15 s |
+
+* **With turnover the spine survives every drop in the list, but shrinks in
+  proportion to c∞**, reaching its new size with half-time ln 2/k71 = 14 s
+  (7.1) or about 15 s (7.2, from the two-step solution). At 0.1 µM it holds
+  125 dimers, a low dome (θ ≈ 0.3, rm ≈ 210 nm).
+* **Loss threshold.** N_ss(c) = N*(c) at c_loss ≈ 52 nM (ε = 5.75 kT) or
+  43 nM (ε = 4.5 kT). Below that, the spine decays as
+  N(t) = N_ss + (N0 − N_ss) e^{−k_eff t} until it reaches N* and dissolves.
+* **If supply stops altogether** (c∞ → 0), N falls from 1000 to 100 in 46 s
+  and to 30 in 70 s with 7.1; 47 s and 71 s with 7.2. With 7.2 at the
+  example rates the GDP form makes up about a quarter of the remaining dome.
+* **Memory under 7.2.** The delay that 7.2 adds is about 1/k_release beyond
+  the 7.1 behaviour: only 5 s at k_release = 0.2 /s, so the two options look
+  almost the same here. A slow release (say 0.01 /s) would keep a decaying
+  dome, mostly GDP-form, for minutes.
+* These half-times assume the far-field bulk changes at once. In practice the
+  supply profile re-equilibrates over about 1/k_d (100 s at k_d = 0.01 /s), so
+  when k_d < k_eff the spine follows the slower bulk change.
+
+### 7d. Turnover and nucleation
+
+* **Direct effect: negligible.** Turnover adds a removal rate k_eff to the
+  unbinding rate Kb of a small cluster. That shifts the driving force by
+  kT ln(1 + k_eff/Kb) ≈ 0.001 kT, much smaller than the uncertainty in ε.
+* **Indirect effect: large.** With turnover every spine is a permanent sink and
+  keeps a depletion zone c(x) = c∞ (1 − e^{−|x|/λ}) around it. At ε = 5.75 kT
+  halving c (0.8 → 0.4 µM) lowers the nucleation rate about 200-fold, and that
+  happens at |x| = λ ln 2 ≈ 0.7 λ. **New spines therefore nucleate mainly
+  more than about λ = √(D/k_d) from existing ones**, which links spine spacing
+  to the deactivation rate (2 µm at k_d = 0.1 /s; 6 µm at k_d = 0.01 /s).
+* **Without turnover or deactivation**, the first spine keeps absorbing until
+  the whole bulk pool falls to about c*, after which nothing else can
+  nucleate. Turnover plus activation is what allows several spines to coexist
+  in a steady state.
+
+### 7e. Caveats for section 7
+
+* The supply formula treats the dendrite as an infinite 1-D cable with
+  uniform activation. On a 20 µm dendrite with λ = 6.3 µm, the ends matter.
+* The two-species energy for option 7.2 (NOTES.md §7.2) is not used: the GDP
+  form is simply counted in N and φ.
+* Several spines within about λ of each other share the same supply, so they
+  compete: their combined size, not each one's, is limited by F/k_eff.
+* k_d, k71, k_hydro and k_release are examples; the spine sizes and lifetimes
+  scale with them as shown, and could be fitted to measured spine sizes and
+  lifetimes.
+
+## 8. Reproducing the numbers
 
 Run from `proto_spines/`:
 
@@ -261,6 +473,165 @@ def rate_per_um(eps, c_uM, slope=slope, Kb=40.0, sites=2.97e4):
     return Z * Kb * Ns * sites * np.exp(-dG)
 ```
 
+Section 9 is reproduced by `python3 -m protospine_2nd_order.hydrolysis`
+(about 6 min; module `hydrolysis.py`).
+
+Sections 6 and 7 use dE/dN at the optimal shape (`ProtoSpine.chem_potential()`
+after minimising over shape, as in `G`), and these closed forms:
+
+```python
+NA, A, D = 6.022e23, np.pi * (0.5e-6)**2, 0.4e-12      # SI
+def supply(c_uM, k_d):                                    # dimers/s into a sink
+    return 2 * A * NA * c_uM * 1e-3 * np.sqrt(D * k_d)
+def N_star(c_uM, eps):                                    # critical size, section 3
+    return np.pi * eps**2 / (4.01 + np.log(c_uM / 0.8))**2
+k71, kh, kr = 0.05, 0.05, 0.2
+k_eff_71, k_eff_72 = k71, 1 / (1/kh + 1/kr)
+N_ss = lambda c_uM: 1000 * c_uM / 0.8                     # section 7c calibration
+```
+
 This gives slope = −4.00 kT/dimer and `rate_per_um(5.75, 0.8)` = 9.3e−6 /s/µm.
 The tables above used a slope of −4.01 (fitted over the flat-patch points of
 the table in section 2), which gives 9.6e−6; that is within rounding.
+
+## 9. Effects of hydrolysis on aggregation and membrane affinity
+
+Section 7 treats the GDP form of option 7.2 as identical to the GTP form
+except that it cannot unbind back into the active bulk. Here hydrolysis may
+also change the dimer along two axes:
+
+* **(a) aggregation:** the GDP form aggregates with relative strength α;
+* **(b) membrane affinity:** its binding free energy is weaker by δμ0.
+
+This is a preliminary, mean-field analysis. Code: `hydrolysis.py`.
+
+### 9a. Two-species dome energy
+
+A dome holds N_T GTP-form and N_D GDP-form dimers. Relative to the
+one-species energy of `energy.py`, three terms change:
+
+    entropy       A φsat kT [ φ_T ln φ_T + φ_D ln φ_D + (1 − φ) ln(1 − φ) ]
+    aggregation   A φsat kT ( φ + ½ k_agg φ_a² + k_agg2 φ_a³ ),   φ_a = φ_T + α φ_D
+    partition     (μ0 + kT ln(c_sat/c)) · N_T  +  μ0_D · N_D
+
+Mismatch, bending, tension and saddle terms are unchanged: the GDP form keeps
+its I-BAR and its curvature preference. At fixed N_D the term μ0_D·N_D is a
+constant, so affinity (b) does not change the shape or μ_T. The shape is
+re-optimised over (φ, θ, rp) for every (N, f, α).
+
+The GDP form has no bulk partner to rebind from, so its energy must go on its
+release rate:
+
+    k_r = Kb · e^{δμ0} · e^{dD}
+
+normalised so that an isolated GDP dimer on flat membrane leaves at
+Kb·e^{δμ0}. (The GTP form, as in the rest of the package, carries its energy on
+the binding rate. Both choices satisfy detailed balance for binding
+equilibrium but give different dynamics.)
+
+### 9b. What each axis does to a dome
+
+N = 1000, c = 0.8 µM, `v2` parameters. Cells are μ_T / dD (kT) / φ.
+
+| α | f = 0 | f = 0.5 | f = 0.8 | f = 0.9 | Collapse |
+|---|---|---|---|---|---|
+| 1 | −4.96 / −14.2 / 0.49 | −5.66 / −14.2 / 0.49 | −6.57 / −14.2 / 0.49 | −7.27 / −14.2 / 0.49 | never |
+| 0.75 | −4.96 / −11.0 / 0.49 | −5.61 / −11.1 / 0.56 | −6.51 / −11.1 / 0.61 | −7.20 / −11.2 / 0.63 | never |
+| 0.5 | −4.96 / −7.8 / 0.49 | −5.59 / −7.9 / 0.65 | −6.63 / −7.9 / 0.79 | −7.47 / −7.9 / 0.84 | never |
+| 0.25 | −4.96 / −4.6 / 0.49 | −5.66 / −4.5 / 0.76 | −7.89 / −3.9 / 0.95 | −8.72 / −3.9 / 0.95 | never |
+| 0.1 | −4.96 / −2.7 / 0.49 | −5.86 / −2.3 / 0.84 | −7.59 / −1.5 / 0.94 | +3.79 / −0.05 / 0.05 | f ≥ 0.9 |
+| 0 | −4.96 / −1.4 / 0.49 | −6.14 / −0.5 / 0.89 | +4.43 / +0.05 / 0.05 | +4.21 / +0.04 / 0.05 | f ≥ 0.8 |
+
+* **Weaker GDP aggregation (a) barely destabilises the dome.** The dome
+  compensates by compacting: φ rises from 0.49 to 0.95 as the GDP fraction
+  grows, which restores the aggregating density φ_a. GTP-form binding even
+  becomes more favourable (μ_T from −5.0 to −8.7 kT), because the GTP form is
+  diluted and gains mixing entropy. Collapse to a flat dilute layer needs
+  α ≲ 0.1 together with f ≥ 0.8–0.9.
+* **The main effect of α is on release.** Cohesion and curvature hold a GDP
+  dimer in the dome by up to 14 kT (dD at α = 1), i.e. e^{dD} spans six orders
+  of magnitude between α = 1 and α = 0.
+* **Weaker affinity (b) acts only through release**, multiplying k_r by
+  e^{δμ0}.
+* Because the shape at fixed (N, f) does not depend on c, the collapse
+  fractions do not either; μ_T shifts by kT ln(0.8 µM/c) and stays negative
+  above about 6 nM wherever the dome has not collapsed (the
+  least negative value, −4.96 kT for a pure GTP-form dome, sets this).
+
+### 9c. Outcomes for supply and disassembly
+
+With supply F = 48 /s (c∞ = 0.8 µM, k_d = 0.01 /s, section 7b) and
+k_hydro = 0.05 /s: the steady GDP fraction f_ss solves f/(1 − f) =
+k_hydro/k_r(f), and N_ss = F (1/k_hydro + 1/k_r). Disassembly is timed after
+the supply stops, from N = 1000 at f_ss, until N < 30 or the dome collapses:
+
+    dN_T/dt = −k_hydro N_T,     dN_D/dt = k_hydro N_T − k_r(f) N_D
+
+| α | δμ0 (kT) | f_ss | 1/k_r | N_ss | Disassembly |
+|---|---|---|---|---|---|
+| 1 | 0 | 0.98 | 10.5 h | 1.8 × 10⁶ | 37 h |
+| 1 | 2 | 0.98 | 1.4 h | 2.5 × 10⁵ | 5 h |
+| 1 | 5 | 0.93 | 256 s | 1.3 × 10⁴ | 15 min |
+| 1 | 10 | 0.08 | 1.7 s | 1040 | 70 s |
+| 0.75 | 0 | 0.98 | 29 min | 8.5 × 10⁴ | 1.7 h |
+| 0.75 | 2 | 0.92 | 236 s | 1.2 × 10⁴ | 14 min |
+| 0.75 | 5 | 0.35 | 11 s | 1480 | 77 s |
+| 0.5 | 0 | 0.77 | 67 s | 4190 | 246 s |
+| 0.5 | 2 | 0.31 | 8.9 s | 1380 | 75 s |
+| 0.5 | 5 | 0.02 | 0.4 s | 978 | 70 s |
+| 0.25 | 0 | 0.11 | 2.6 s | 1080 | 70 s |
+| 0.1 | 0 | 0.02 | 0.4 s | 976 | 70 s |
+| 0 | 0 | 0.01 | 0.1 s | 963 | 70 s |
+| 0.1 | −8 | 0.88 | 148 s | 8060 | collapse in 4 s |
+| 0 | −8 | 0.78 | 69 s | 4280 | collapse in 3 s |
+| 0.1 or 0 | −10 | 0.96–0.97 | 9 min | – | no supplied dome (f_ss beyond collapse) |
+
+The 7.1 reference (section 7c) is 70 s; at these rates disassembly can be no
+faster, because hydrolysis at k_hydro = 0.05 /s is then the rate-limiting step.
+
+Four regimes:
+
+1. **Frozen scaffold** (α ≳ 0.75 and δμ0 ≲ 2–5 kT). The GDP form keeps its
+   cohesion and affinity, piles up (f > 0.9) and is released over minutes to
+   hours. Turnover then no longer limits the spine: it grows until the bulk
+   pool is exhausted (the N_ss values above exceed any realistic pool), and
+   outlives the loss of its supply by hours. For option 7.2 to limit spine
+   size or lifetime, hydrolysis must cost the GDP form about half its cohesion
+   (α ≲ 0.5) or about 8 kT of affinity.
+2. **Tunable memory** (α ≈ 0.5 with δμ0 ≈ 0–2 kT; α ≈ 0.75 with δμ0 ≈ 5; or
+   α ≈ 1 with δμ0 ≈ 8–10). Release is comparable to hydrolysis: the spine is
+   1.4–4 times larger than under 7.1 and outlives its supply by 1–3 min. This
+   is the regime in which (α, δμ0) could be fitted to measured spine sizes and
+   lifetimes.
+3. **Hydrolysis-limited** (α ≲ 0.25, or δμ0 ≳ 5 kT with α ≤ 0.5). The GDP form
+   leaves within seconds, f_ss < 0.1, and the spine behaves as under 7.1:
+   N_ss ≈ F/k_hydro and disassembly ≈ (1/k_hydro) ln(N0/N_min) ≈ 70 s.
+4. **Collapse** (α ≲ 0.1 with δμ0 ≈ −8 kT, i.e. the GDP form stops
+   aggregating but binds the membrane *more* strongly, e.g. through lipids).
+   With supply the dome sits just below its collapse fraction; when the supply
+   stops it flattens within 3–4 s, a switch-like disassembly. The GDP dimers
+   then remain as a dilute layer and leave at Kb·e^{δμ0} ≈ 0.013 /s
+   (about 75 s). At δμ0 ≈ −10 kT no supplied dome can exist at all.
+
+Weaker GDP aggregation alone cannot produce a collapse: a GDP form that does
+not aggregate is released within 0.1–0.4 s, so it never accumulates to the
+f ≥ 0.8 needed. Reaching collapse with δμ0 ≥ 0 would need hydrolysis faster
+than about 100–400 /s. Through the release rate, the two axes are coupled:
+losing cohesion speeds release, which prevents the accumulation that a
+collapse needs, unless affinity rises to compensate.
+
+### 9d. Caveats for section 9
+
+* Mean-field two-species mixture; the GDP form is assumed to keep the I-BAR
+  curvature preference and the same footprint.
+* The grids use N = 1000 throughout. dD and the collapse fractions are taken
+  as independent of N during disassembly.
+* The normalisation of k_r (isolated flat GDP dimer leaves at Kb·e^{δμ0}) sets
+  where the regime boundaries fall, not which regimes exist.
+* Putting the energy on the release rate for the GDP form but on the binding
+  rate for the GTP form is a modelling choice; for the GTP form it changes
+  dynamics, not equilibria.
+* No edge energy; it would slightly favour release from small domes. No
+  two-species version of the nucleation estimate.
+* N_ss values above about 10⁴ are not reachable on a 20 µm dendrite: the bulk
+  holds 473 dimers per µm per µM, so the spine would deplete the pool first.
