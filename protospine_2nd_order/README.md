@@ -30,6 +30,7 @@ dendrite-level simulation that was duplicated across `Fig1/` and
 | `energy.py` | `EnergyParams` (all constants), `ProtoSpine` (geometry, energy terms, chemical potential, binding rate, shape optimisation, merging, outline) |
 | `backends.py` | `MooseRD` (Ksolve+Dsolve on a CylMesh) and `NumpyRD` (dependency-free) reaction–diffusion backends; `load_kkit_into()` to bring in an upstream kkit model (e.g. `acc49_IR_v4_high_RT.g`) |
 | `dendrite.py` | `Dendrite` driver for one or more spines; `ActivationSource` (regional supply of active IRSp53); `Turnover` (options 7.1 / 7.2); `SpineSeed` |
+| `nucleation.py` | stochastic nucleation with an edge energy (`Nucleation`, `NucleationModel`); used by `Dendrite` for seeds and random events (NUCLEATION.md §5) |
 | `hydrolysis.py` | two-species (GTP/GDP form) dome energy and the analysis of NUCLEATION.md §9; `python3 -m <pkg>.hydrolysis` |
 | `NUCLEATION.md` | nucleation, survival, turnover and hydrolysis analysis for this model |
 | `events.py` | presets + CLI for **formation**, **merger** (Fig 2D) and **competition** (Fig 3 D–G) |
@@ -51,6 +52,7 @@ python3 -m <pkg>.events fig3_3min --jobs 16 --outdir runs/3_minutes   # Fig3/3_m
 python3 -m <pkg>.events merger --paper v1                         # 1.4 uM, 0.8 um, 5 s (Fig 2D)
 python3 -m <pkg>.events competition --paper v1                    # 1.4 uM, 0.6..2.0 um, 25 s
 # options
+python3 -m <pkg>.events stochastic --edge 4.5 --rng-seed 1 --conc 0.8 --runtime 10   # random nucleation (2nd order)
 python3 -m <pkg>.events competition --backend moose --spacing 1.0 # same on MOOSE
 python3 -m <pkg>.events formation --khat 80 --kagg -90            # override the paper's values
 python3 -m <pkg>.events formation --conc 0.05 --inactive 2.5 \

@@ -19,6 +19,13 @@ essential_lists()/update()/magic_diff() from makeNewSpine.py:
 Upstream chemistry that supplies active IRSp53 to particular regions is given
 as `sources` (ActivationSource objects or any callable (x, t) -> rate array),
 which drive the backend's `activate` reaction (inactive -> cytosol).
+
+Spines start as nuclei (nucleation.py, NUCLEATION.md sections 3 and 5): a
+compact patch of ceil(N*) + extra dimers taken from the local bulk.  Nuclei are
+placed at the SpineSeed times and positions, and, with
+Nucleation(stochastic=True), also at random: each step every voxel outside
+the existing domes nucleates with probability 1 - exp(-j(c) * area * dt),
+where j(c) is the classical nucleation rate with edge energy `edge_kT`.
 """
 from __future__ import annotations
 
@@ -30,6 +37,7 @@ import numpy as np
 import pandas as pd
 
 from .energy import EnergyParams, ProtoSpine, NA
+from .nucleation import Nucleation, NucleationModel
 
 
 @dataclass
@@ -65,6 +73,8 @@ class Turnover:
 
 @dataclass
 class SpineSeed:
+    """A nucleation event at a prescribed time and position.  (width and theta
+    only apply to the legacy flat dummy seed, Dendrite.add_spine().)"""
     time: float
     location: float
     width: float = 0.5e-6
@@ -76,6 +86,7 @@ class Dendrite:
                  threshold: float = 4e-4, shape_dt: float = 0.2,
                  n_iter: int = 6, mem_min: float = 0.1, seeds: Sequence[SpineSeed] = (),
                  sources: Sequence[Callable] = (), turnover: Optional[Turnover] = None,
+                 nucleation: Optional[Nucleation] = None,
                  record_dt: float = 0.05, verbose: bool = False):
         self.be = backend
         self.P = params or EnergyParams()
@@ -84,6 +95,11 @@ class Dendrite:
         self.seeds = sorted(seeds, key=lambda s: s.time)
         self.sources = list(sources)
         self.turnover = turnover or Turnover()
+        self.nucleation = nucleation or Nucleation()
+        self.nucm = NucleationModel(self.P, self.nucleation, Kb, dend_dia=backend.dia)
+        self.rng = np.random.default_rng(self.nucleation.rng_seed)
+        self.nucleation_log = []   # one dict per nucleation attempt
+        self.dissolution_log = []  # one dict per dome removed by the existence rule
         self.record_dt = record_dt
         self.verbose = verbose
         self.spines: List[ProtoSpine] = []
@@ -95,8 +111,72 @@ class Dendrite:
         self.be.set_rate("unbind", Kb)
         self._apply_turnover()
 
+    # ------------------------------------------------------------ nucleation
+    def nucleate(self, location, kind="seed"):
+        """Place a nucleus of ceil(N*) + extra dimers at `location` (m).
+
+        The dimers are taken from the bulk (cytosol), nearest voxels first, and
+        put on the membrane in the voxel at `location`, so IRSp53 is conserved.
+        Returns the new ProtoSpine, or None if the local bulk has no driving
+        force (|dmu| <= 0) or not enough dimers.
+        """
+        be = self.be
+        i = int(np.clip(location // be.diffL, 0, be.n_vox - 1))
+        cyt = be.get("cytosol")
+        c_loc = cyt[i] / (NA * be.vox_vol)
+        n = self.nucm.nucleus_size(c_loc)
+        rec = dict(time=be.t, location=(i + 0.5) * be.diffL, conc=c_loc, n=n, kind=kind, ok=False)
+        if n is None:
+            self.nucleation_log.append(rec)
+            return None
+        lo = hi = i
+        while cyt[lo:hi + 1].sum() < n:
+            if lo == 0 and hi == be.n_vox - 1:
+                self.nucleation_log.append(rec)
+                return None
+            lo, hi = max(lo - 1, 0), min(hi + 1, be.n_vox - 1)
+        window = cyt[lo:hi + 1]
+        cyt[lo:hi + 1] = window - window * (n / window.sum())
+        mem = be.get("membrane")
+        mem[i] += n
+        be.set("cytosol", cyt)
+        be.set("membrane", mem)
+        s = ProtoSpine(location=(i + 0.5) * be.diffL, params=self.P, uid=self._next_uid)
+        self._next_uid += 1
+        s.optimize(float(n), c_loc, warm=False)
+        self.spines.append(s)
+        self.spines.sort(key=lambda q: q.location)
+        self._apply_rates()
+        rec["ok"] = True
+        self.nucleation_log.append(rec)
+        if self.verbose:
+            print(f"t={be.t:.2f} nucleus ({kind}) at {s.location*1e6:.2f} um: "
+                  f"{n} dimers, c={c_loc*1e3:.3f} uM")
+        return s
+
+    def _free(self, x):
+        """True if x is outside every dome's saddle by more than the exclusion distance."""
+        e = self.nucleation.exclusion
+        return all(not (s.saddle_start - e <= x <= s.saddle_end + e) for s in self.spines)
+
+    def _stochastic_nucleation(self, dt):
+        be = self.be
+        c = be.get("cytosol") / (NA * be.vox_vol)
+        lam = self.nucm.rate_per_area(c) * (np.pi * be.dia * be.diffL) * dt
+        hits = np.flatnonzero(self.rng.random(be.n_vox) < -np.expm1(-lam))
+        if hits.size == 0:
+            return
+        self.rng.shuffle(hits)
+        for i in hits:
+            x = (i + 0.5) * be.diffL
+            if self._free(x):
+                self.nucleate(x, "stochastic")
+
     # ------------------------------------------------------------------ setup
     def add_spine(self, location, width=0.5e-6, theta=0.2):
+        """Legacy flat dummy seed of the first-order driver (no dimers).  In the
+        second-order model it does not grow (NUCLEATION.md section 1); seeds now
+        use nucleate()."""
         s = ProtoSpine.dummy_spine(location, self.P, width=width, theta=theta)
         s.uid = self._next_uid
         self._next_uid += 1
@@ -184,10 +264,57 @@ class Dendrite:
             footprints = fp
             runs = [np.arange(a, b + 1) for a, b in fp]
             prev = new
+        if self.nucleation.existence:
+            new = self._existence(new, cytc)
         self.spines = new
         self._redistribute()
         self._apply_rates()
         self._log_shapes()
+
+    def _c_far(self, s, cytc):
+        """Highest bulk concentration within far_distance beyond the dome's saddle."""
+        be, far = self.be, self.nucleation.far_distance
+        x = be.x
+        side = ((x >= s.saddle_start - far) & (x < s.saddle_start)) | \
+               ((x > s.saddle_end) & (x <= s.saddle_end + far))
+        return float(cytc[side].max()) if side.any() else float(cytc.max())
+
+    def _existence(self, spines, cytc):
+        """Dissolve domes below the 1-dimer floor, and flat patches below N*(c_far).
+
+        A dissolved dome's bound dimers return to the bulk in the voxels it
+        covered (membrane -> cytosol, GDP form -> inactive), conserving IRSp53.
+        """
+        ns = self.nucleation
+        keep = []
+        for s in spines:
+            c_far = self._c_far(s, cytc)
+            n_star = float(self.nucm.critical(c_far)[0])
+            flat = s.theta < ns.theta_flat
+            if s.phitot >= ns.n_floor and not (flat and s.phitot < n_star):
+                keep.append(s)
+                continue
+            why = "floor" if s.phitot < ns.n_floor else "subcritical"
+            self._dissolve(s)
+            self.dissolution_log.append(dict(time=self.be.t, uid=s.uid, location=s.location,
+                                             N=s.phitot, theta=s.theta, c_far=c_far,
+                                             n_star=n_star, reason=why))
+            if self.verbose:
+                print(f"t={self.be.t:.2f} dissolve {s.uid} at {s.location*1e6:.2f} um: N={s.phitot:.1f} "
+                      f"({why}; N*={n_star:.1f} at c_far={c_far*1e3:.3f} uM)")
+        return keep
+
+    def _dissolve(self, s):
+        be = self.be
+        i0 = max(int(s.saddle_start // be.diffL), 0)
+        i1 = min(int(s.saddle_end // be.diffL), be.n_vox - 1)
+        sl = slice(i0, i1 + 1)
+        for src, dst in (("membrane", "cytosol"), ("mem_gdp", "inactive")):
+            m, d = be.get(src), be.get(dst)
+            d[sl] += m[sl]
+            m[sl] = 0.0
+            be.set(src, m)
+            be.set(dst, d)
 
     def _redistribute(self):
         """magic_diff(): spread membrane molecules uniformly under each dome."""
@@ -257,7 +384,9 @@ class Dendrite:
             t = self.be.t
             while self.seeds and t > self.seeds[0].time:
                 sd = self.seeds.pop(0)
-                self.add_spine(sd.location, sd.width, sd.theta)
+                self.nucleate(sd.location, "seed")
+            if self.nucleation.stochastic:
+                self._stochastic_nucleation(self.record_dt)
             self._apply_sources(t)
             self.be.advance(self.record_dt)
             if (self.spines or self.shape_log) and (t - self._last_update) > self.shape_dt:

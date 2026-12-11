@@ -5,7 +5,8 @@ k_agg = −100, k_agg2 = 50, μ0 = −4.5 kcal/mol = −7.55 kT, phisat = 1 dime
 50 nm², Kb = 40 /s, dendrite diameter 1 µm, bulk D = 0.4 µm²/s). All counts
 are IRSp53 dimers, and concentrations are of active dimers.
 
-Sections 1–5 deal with how a proto-spine forms (nucleation). Section 6 asks how
+Sections 1–5 deal with how a proto-spine forms (nucleation); section 5
+describes how it is implemented in the driver. Section 6 asks how
 long a formed spine survives when the bulk concentration drops, without
 turnover; section 7 adds the turnover options 7.1 and 7.2 of NOTES.md and
 their effect on survival and on nucleation. Section 9 asks what happens if GTP
@@ -94,7 +95,10 @@ package.
 | J | Nucleation rate per µm of dendrite per second, Z · f* · n_sites · exp(−ΔG*/kT). |
 | waiting time | Mean time to the first nucleation on a 20 µm dendrite, 1/(20 J). |
 | CNT | Classical nucleation theory, the framework of section 3. |
-| Poisson process | Events occurring independently at random with a given rate; proposed for adding nucleation to the driver. |
+| Poisson process | Events occurring independently at random with a given rate; used for random nucleation in the driver. |
+| existence rule | The driver's test for keeping a dome (section 5): at least `n_floor` dimers, and, if flat, at least N*(c_far). |
+| c_far | Highest bulk concentration within `far_distance` (2 µm) beyond a dome's saddle; the driver's estimate of c∞. |
+| `n_floor`, `theta_flat`, `far_distance` | Existence-rule settings of `Nucleation`: 1 dimer, θ = 0.1, 2 µm. |
 
 **Survival and turnover**
 
@@ -273,18 +277,94 @@ Details for each case (J per µm of dendrite):
 * **Cdc42 is taken as abundant and uniform** (absorbed into Kb). If it were
   limiting, |Δμ| would fall as clusters deplete it.
 
-## 5. How it would enter the driver (not implemented)
+## 5. Nucleation in the driver (implemented)
 
-* Treat nucleation as a Poisson process per voxel, with rate J(c(x, t)) times
-  the voxel length, using the local bulk concentration.
-* For each event, seed a cluster of about N* + a few dimers at φ ≈ 0.47. The
-  existing dome optimisation and growth then take over.
-* New parameter: ε (`edge_kT`). Keep the fixed seeds (`SpineSeed`) as an option
-  for reproducing the figure layouts.
-* Turnover (`Turnover`) and activation/deactivation are already implemented in
-  the driver and backends; section 7 describes what they should do once
-  nucleation is added. The spine-removal rule should become: remove a spine
-  when N falls below N*(c_loc), rather than the fixed `threshold`.
+Code: `nucleation.py` (`Nucleation`, `NucleationModel`) and
+`Dendrite.nucleate()` in `dendrite.py`; tests in `tests/test_nucleation.py`.
+
+* **Driving force.** |Δμ(c)| is the free energy per dimer of a large flat patch
+  lying on the dendrite, minimised over φ in closed form (it is intensive, and
+  c enters only through the partition term, so the minimum is found once and
+  shifted by kT ln c). The patch takes the dendrite's mean curvature
+  1/dia = 10⁶ /m in the mismatch term. This gives Δμ = −4.11 kT at 0.8 µM and
+  φ_flat = 0.474, 0.1 kT more favourable than the −4.01 kT slope of section 2,
+  whose "flat" patch was a slightly curved cap. Rates are correspondingly a
+  little higher than in section 3: at ε = 5.75 kT and 0.8 µM the waiting time
+  on a 20 µm dendrite is 67 min instead of 1.4 h.
+* **Rate.** j(c) = Z · Kb N* · (φ_flat phisat) · e^{−ΔG*/kT} nuclei per m² per s,
+  with N*, ΔG* and Z as in section 3. Where classical theory would give
+  N* < 1, N* is set to 1 (attachment-limited); where |Δμ| ≤ 0 the rate is 0.
+* **Stochastic events** (`Nucleation(stochastic=True)`). Before each 0.05 s
+  step, every voxel nucleates with probability 1 − exp(−j(c_vox)·π·dia·Δx·dt),
+  using that voxel's bulk concentration. Voxels within `exclusion` (0.1 µm) of
+  an existing dome's saddle are skipped; events in one step are processed in
+  random order and re-checked against nuclei just made.
+* **Nucleus.** A new spine starts with ceil(N*) + `extra` dimers (3 by default),
+  so that it begins on the growing side of the barrier. The dimers are taken
+  from the bulk, nearest voxels first, and placed on the membrane in the event's
+  voxel, so IRSp53 is conserved exactly. Its shape is optimised at once (a flat
+  patch about 36 nm across), and the usual shape updates take over.
+* **Fixed seeds.** `SpineSeed` entries are now nucleation events at a given
+  time and place, with the same nucleus. This is what makes the `formation`,
+  `merger` and `competition` presets form spines in the second-order model.
+  The old flat dummy seed remains as `Dendrite.add_spine()` but is not used.
+* **Existence rule** (`Nucleation(existence=True)`, the default), applied at
+  every shape update after shapes and merges are settled:
+  1. **Floor:** any dome with N < `n_floor` (1 dimer) is dissolved.
+  2. **Critical size:** a *flat* dome (θ < `theta_flat` = 0.1) is dissolved
+     if N < N*(c_far). c_far is the highest bulk concentration within
+     `far_distance` (2 µm) beyond the dome's saddle on either side: the bulk
+     outside the dome's own depleted neighbourhood, standing in for c∞
+     (section 7c). N* is infinite, so the patch dissolves, if c_far gives no
+     driving force.
+
+  A dissolved dome's bound dimers return to the bulk in the voxels it covered
+  (GTP form to `cytosol`, GDP form to `inactive`), so IRSp53 is conserved.
+  Each removal is recorded in `Dendrite.dissolution_log` (time, location, N,
+  θ, c_far, N*, reason).
+
+  *Why only flat domes are tested against N\*.* The flat-patch driving force
+  Δμ(c) = −4.11 kT + kT ln(0.8 µM/c) vanishes at c ≈ 13 nM, but a curved
+  1000-dimer dome is stable down to its own c* ≈ 5.6 nM (section 6). Without
+  turnover a spine draws the bulk down towards ~6 nM and coexists with it;
+  testing curved domes against N* would delete such stable spines. The edge
+  energy is a correction for small flat clusters, whose mean-field
+  aggregation overcounts cohesion; a curved dome's rim is already described by
+  the saddle terms of the energy. A curved dome that shrinks flattens before
+  it becomes small (θ falls below 0.1 between about 90 and 70 dimers), so it is
+  still tested.
+
+  The previous detection-only behaviour (domes kept while any voxel holds
+  > `mem_min` = 0.1 dimer and the local total IRSp53 exceeds `threshold`)
+  let a small dome persist down to 0.1–0.3 dimers, and `threshold`, which
+  counts bulk as well as membrane, never removed anything while the bulk was
+  above about 0.1 µM. `mem_min` and `threshold` are still used, but only to
+  detect domes.
+
+  Checks (`tests/test_nucleation.py`): a 0.5-dimer dome is removed by the
+  floor; at 0.4 µM a flat patch of 0.5 N* is removed and one of 1.5 N* kept;
+  a 1000-dimer curved dome is kept at c_far = 8 nM, where a flat patch has no
+  driving force; and a dome whose supply is cut (k71 = 1 /s, bulk emptied)
+  decays from 900 dimers and is dissolved at 5.3 s, at 70 dimers, once it has
+  flattened. The formation, merger and stochastic presets remove nothing.
+* **Interface.** `run_one(..., edge_kT=5.75, stochastic=None, rng_seed=None,
+  nuc_extra=3)`; on the command line `--edge`, `--stochastic`, `--rng-seed`,
+  `--nuc-extra`, and the preset `stochastic` (no fixed seeds, random
+  nucleation, 0.8/1.4/4 µM for `v2`). `Dendrite.nucleation_log` records every
+  attempt (time, location, concentration, nucleus size, kind, success).
+
+First runs (v2, 20 µm, `rng_seed` = 1):
+
+| ε (kT) | c (µM) | Run | Expected events (bulk undepleted) | Nuclei |
+|---|---|---|---|---|
+| 4.5 | 0.8 | 5 s | about 17 | 9 (8 of them in the first 1.3 s) |
+| 5.75 | 4.0 | 10 s | about 3 | 3 |
+| 8.0 | 0.8 | 5 s | 0 | 0 |
+
+The shortfall at ε = 4.5 kT is the depletion of section 7d: once the first
+spines start growing they draw down the bulk, and nucleation near them stops.
+A fixed seed at 0.8 µM (10-dimer nucleus at t = 1 s) grows to 1686 dimers by
+t = 10 s.
 
 ## 6. Survival of a formed spine without turnover
 

@@ -40,6 +40,7 @@ import time
 
 from .backends import MooseRD, NumpyRD
 from .dendrite import ActivationSource, Dendrite, SpineSeed, Turnover
+from .nucleation import Nucleation
 from .energy import PAPER_PARAMS
 
 # event: ns, delay (s), spacings (um), concentrations (uM), runtime after last delay (s)
@@ -48,6 +49,7 @@ PAPERS = {
         params="v1", threshold=4e-4,
         events={
             "formation": dict(ns=1, delay=0.0, spacing=[0.55], conc=[0.6, 0.8, 1.2, 1.4], extra=60.0),
+            "stochastic": dict(ns=0, delay=0.0, spacing=[0.0], conc=[1.4], extra=60.0, stochastic=True),
             "merger": dict(ns=2, delay=5.0, spacing=[0.8], conc=[1.4], extra=60.0),
             "competition": dict(ns=2, delay=25.0, spacing=[0.6, 0.7, 0.8, 1.0, 2.0], conc=[1.4], extra=60.0),
         },
@@ -57,6 +59,8 @@ PAPERS = {
         params="v2", threshold=1e-4,
         events={
             "formation": dict(ns=1, delay=0.0, spacing=[0.5], conc=[0.4, 0.6, 0.8], extra=60.0),
+            # no fixed seeds: spines nucleate at random (Nucleation(stochastic=True))
+            "stochastic": dict(ns=0, delay=0.0, spacing=[0.0], conc=[0.8, 1.4, 4.0], extra=60.0, stochastic=True),
             "merger": dict(ns=2, delay=5.0, spacing=[0.5], conc=[0.8], extra=60.0),
             "competition": dict(ns=2, delay=25.0, spacing=[0.3, 0.5, 1.0], conc=[0.4], extra=60.0),
             "spine_count": dict(ns=4, delay=2.0, spacing=[0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0],
@@ -97,9 +101,12 @@ def make_backend(kind, length, conc_mM, D_cyt, dt, inactive_mM=0.0):
 def run_one(event, conc_uM, spacing_um, paper="v2", ns=None, delay=None, length_um=20.0,
             D_um2=0.4, backend="numpy", dt=1e-3, runtime=None, sources=(),
             inactive_uM=0.0, turnover=None, k_agg=None, khat=None, mu0=-4.5, threshold=None,
-            settle=1.0, extra=None, outdir=None, xml=False, verbose=False):
-    """Run one simulation.  `event` picks the defaults for ns/delay/runtime
-    from PAPERS[paper]; pass event=None to give them all explicitly."""
+            settle=1.0, extra=None, edge_kT=5.75, stochastic=None, rng_seed=None, nuc_extra=3,
+            outdir=None, xml=False, verbose=False):
+    """Run one simulation.  `event` picks the defaults for ns/delay/runtime/
+    stochastic from PAPERS[paper]; pass event=None to give them all explicitly.
+    Seeds are nucleation events; stochastic=True adds random nucleation with
+    edge energy edge_kT (kT)."""
     P = PAPERS[paper]
     pre = P["events"].get(event, {}) if event else {}
     ns = pre.get("ns", 1) if ns is None else ns
@@ -112,13 +119,15 @@ def run_one(event, conc_uM, spacing_um, paper="v2", ns=None, delay=None, length_
     if khat is not None:
         params = params.with_(khat_kT=khat)
     threshold = P["threshold"] if threshold is None else threshold
+    stochastic = pre.get("stochastic", False) if stochastic is None else stochastic
+    nuc = Nucleation(edge_kT=edge_kT, stochastic=stochastic, extra=nuc_extra, rng_seed=rng_seed)
 
     L = length_um * 1e-6
     sp = spacing_um * 1e-6
     start = (L - (ns - 1) * sp) / 2.0
     seeds = [SpineSeed(settle + n * delay, start + n * sp) for n in range(ns)]
     be = make_backend(backend, L, conc_uM * 1e-3, D_um2 * 1e-12, dt, inactive_uM * 1e-3)
-    d = Dendrite(be, params, seeds=seeds, sources=sources,
+    d = Dendrite(be, params, seeds=seeds, sources=sources, nucleation=nuc,
                  turnover=turnover, threshold=threshold, verbose=verbose)
     t0 = time.perf_counter()
     d.run(runtime)
@@ -134,7 +143,8 @@ def describe(d):
     t, n = d.n_spines_history()
     last = d.shape_log[-1] if d.shape_log else None
     s = (f"[{d.paper}] {d.tag}: {d.wallclock:.1f}s wall, merges={d.n_merges}, "
-         f"final spines={n[-1] if len(n) else 0}")
+         f"final spines={n[-1] if len(n) else 0}, "
+         f"nuclei={sum(r['ok'] for r in d.nucleation_log)}")
     if last:
         for i in range(len(last["uid"])):
             s += (f"\n    x={last['location'][i]*1e6:6.2f}um N={last['phitot'][i]:7.0f} "
@@ -197,6 +207,11 @@ def main(argv=None):
     ap.add_argument("--k71", type=float, default=0.0, help="turnover 7.1 rate, 1/s")
     ap.add_argument("--k-hydro", type=float, default=0.0, help="turnover 7.2 GTP hydrolysis, 1/s")
     ap.add_argument("--k-release", type=float, default=0.0, help="turnover 7.2 release, 1/s")
+    ap.add_argument("--edge", type=float, default=5.75, help="nucleation edge energy per perimeter dimer, kT")
+    ap.add_argument("--stochastic", action="store_true",
+                    help="random nucleation along the dendrite (on by default for the 'stochastic' event)")
+    ap.add_argument("--rng-seed", type=int, help="random seed for stochastic nucleation")
+    ap.add_argument("--nuc-extra", type=int, default=3, help="dimers above N* in each nucleus")
     ap.add_argument("--outdir", default=None)
     ap.add_argument("--xml", action="store_true",
                     help="also write cytosol/membrane .xml (needed by fig3.py panels D-H)")
@@ -213,7 +228,8 @@ def main(argv=None):
                   sources=srcs, inactive_uM=a.inactive,
                   turnover=Turnover(k71=a.k71, k_hydro=a.k_hydro, k_release=a.k_release),
                   k_agg=a.kagg, khat=a.khat, threshold=a.threshold, xml=a.xml,
-                  verbose=a.verbose)
+                  edge_kT=a.edge, stochastic=True if a.stochastic else None,
+                  rng_seed=a.rng_seed, nuc_extra=a.nuc_extra, verbose=a.verbose)
     if a.event in P["grids"]:
         run_grid(a.event, paper=a.paper, jobs=a.jobs, outdir=a.outdir, **common)
         return
