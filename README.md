@@ -1,0 +1,80 @@
+# proto_spines: figure code
+
+Code that generates the figures of the proto-spine paper. Each figure has its
+own folder under `protospine_Figs/`:
+
+```
+protospine_Figs/
+  landscape.py        shared code: energy landscape of a membrane dome
+  Fig1/  ...  Fig5/   one folder per figure
+protospine_2nd_order/ the model (energy, dendrite simulation) used by all figures
+```
+
+The figures use the revised ("second-order") model in `protospine_2nd_order/`.
+See its `README.md` for how it differs from the model of the first submission.
+
+## Setup
+
+```bash
+git clone --depth 1 --branch protospine-package https://github.com/BhallaLab/proto_spines.git
+cd proto_spines
+pip install numpy scipy pandas matplotlib
+```
+
+Python 3.10 or later. Fig 1 needs nothing else. The requirements of the other
+figures will be listed when their folders are added.
+
+## How the scripts work
+
+Each figure folder has two steps:
+
+1. **`make_figN_data.py`** runs the calculations and writes CSV files to
+   `data/` in the figure folder. It runs jobs in parallel, one per parameter
+   set. Options:
+   * `--jobs N` sets the number of processes (default: all cores).
+   * `--quick` computes a coarse version, written to `data_quick/`, to test
+     the setup quickly.
+   * Files that already exist are skipped, so an interrupted run can be
+     restarted with the same command. `--force` recomputes everything.
+2. **`plot_figN.py`** reads `data/` and writes `FigN.png`. Plotting takes
+   seconds, and the layout or the choice of example panels can be changed
+   without recomputing. `--data data_quick` plots the coarse data.
+
+The scripts can be run from any directory. The `data/` folders are not part of
+the repository; regenerate them with step 1.
+
+Panels that are schematics or microscopy images are left empty by the
+scripts.
+
+## Figures
+
+| Figure | Content | Folder | Compute time | Details |
+|---|---|---|---|---|
+| **Fig 1** | Energy landscapes of a membrane bump: sharp and shallow branches, phase diagrams, energy terms, shapes (panels C–J) | `protospine_Figs/Fig1/` | about 10 CPU-hours: about 15 min on 64 cores, 1.5–2 h on an 8-core laptop | [Fig1/README.md](protospine_Figs/Fig1/README.md) |
+| Fig 2 | *to be added* | `protospine_Figs/Fig2/` | | |
+| Fig 3 | *to be added* | `protospine_Figs/Fig3/` | | |
+| Fig 4 | *to be added* | `protospine_Figs/Fig4/` | | |
+| Fig 5 | *to be added* | `protospine_Figs/Fig5/` | | |
+
+### Fig 1
+
+```bash
+cd protospine_Figs/Fig1
+python3 make_fig1_data.py --jobs 64     # about 15 min on 64 cores
+python3 plot_fig1.py                    # -> Fig1.png
+```
+
+To run on a remote server and log out while it runs:
+
+```bash
+nohup python3 make_fig1_data.py --jobs 64 > fig1_run.log 2>&1 &
+```
+
+Fig 1 runs 100 jobs, so more than 100 processes give no gain. The slowest job
+takes about 13 min, so about 64 processes already reach the shortest wall
+time. A quick test run: `python3 make_fig1_data.py --quick`, then
+`python3 plot_fig1.py --data data_quick` (about 15 min on an 8-core laptop).
+
+The concentrations and example parameter points differ from the first
+submission, because the revised model needs them to show the same
+configurations. `Fig1/README.md` explains the choices.
