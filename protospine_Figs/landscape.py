@@ -128,11 +128,11 @@ def branch_minimum(P, N, branch, warm=None):
     return u, best.fun, interior
 
 
-def scan_shapes(P, Ns):
-    """Shapes on both branches for each N (ascending).  Returns dict of arrays."""
+def scan_shapes(P, Ns, branches=("low", "high")):
+    """Shapes on the given branches for each N (ascending).  Returns (Ns, dict)."""
     Ns = np.asarray(sorted(Ns), float)
     out = {}
-    for b in BRANCHES:
+    for b in branches:
         U = np.full((len(Ns), 3), np.nan)
         ok = np.zeros(len(Ns), bool)
         warm = None
@@ -195,6 +195,8 @@ def landscape(P, n_tot, Ns=None, shapes=None, length=LENGTH, refine=True):
     Ns = Ns[keep]
     rows = [dict(kind="scan", phitot=N) for N in Ns]
     for b, pre in (("low", "L"), ("high", "H")):
+        if b not in shapes:
+            continue
         U, ok = shapes[b]
         U, ok = U[keep], ok[keep]
         for i, N in enumerate(Ns):
@@ -203,6 +205,8 @@ def landscape(P, n_tot, Ns=None, shapes=None, length=LENGTH, refine=True):
     if refine:
         extra = []
         for b, pre in (("low", "L"), ("high", "H")):
+            if b not in shapes:
+                continue
             r = _refine_min(P, df, b, pre, n_tot, length)
             if r is not None:
                 extra.append(r)
@@ -259,6 +263,11 @@ def _refine_min(P, df, branch, pre, n_tot, length):
     row = dict(kind=f"min_{branch}", phitot=r.x)
     row.update(_cols(P, r.x, u, ok, n_tot, pre, length))
     return row
+
+
+def ntot_of(P, c_uM, length=LENGTH):
+    """Number of dimers (rounded) in the segment at total concentration c_uM."""
+    return float(round(c_uM * 1e-3 * NA * v_cyt(P, length)))
 
 
 def default_Ns(n_max):

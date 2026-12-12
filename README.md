@@ -51,7 +51,7 @@ scripts.
 | Figure | Content | Folder | Compute time | Details |
 |---|---|---|---|---|
 | **Fig 1** | Energy landscapes of a membrane bump: sharp and shallow branches, phase diagrams, energy terms, shapes (panels C–J) | `protospine_Figs/Fig1/` | about 10 CPU-hours: about 15 min on 64 cores, 1.5–2 h on an 8-core laptop | [Fig1/README.md](protospine_Figs/Fig1/README.md) |
-| Fig 2 | *to be added* | `protospine_Figs/Fig2/` | | |
+| **Fig 2** | Wave pinning vs energy minimisation: wave speed, steady-state energies, spine merging, where spines form over k_agg × concentration (panels D–H; A, B from stored data) | `protospine_Figs/Fig2/` | about 1 CPU-hour: about 10 min on 16 cores | [Fig2/README.md](protospine_Figs/Fig2/README.md) |
 | Fig 3 | *to be added* | `protospine_Figs/Fig3/` | | |
 | Fig 4 | *to be added* | `protospine_Figs/Fig4/` | | |
 | Fig 5 | *to be added* | `protospine_Figs/Fig5/` | | |
@@ -78,3 +78,14 @@ time. A quick test run: `python3 make_fig1_data.py --quick`, then
 The concentrations and example parameter points differ from the first
 submission, because the revised model needs them to show the same
 configurations. `Fig1/README.md` explains the choices.
+
+### Fig 2
+
+```bash
+cd protospine_Figs/Fig2
+python3 make_fig2_data.py --jobs 64     # about 10 min
+python3 plot_fig2.py                    # -> Fig2.png
+```
+
+Fig 2 uses Fig 1's parameters (k̂ 40, k_agg −40). `Fig2/README.md` explains
+how the simulated spines are started.

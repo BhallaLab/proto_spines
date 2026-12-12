@@ -102,11 +102,13 @@ def run_one(event, conc_uM, spacing_um, paper="v2", ns=None, delay=None, length_
             D_um2=0.4, backend="numpy", dt=1e-3, runtime=None, sources=(),
             inactive_uM=0.0, turnover=None, k_agg=None, khat=None, mu0=-4.5, threshold=None,
             settle=1.0, extra=None, edge_kT=5.75, stochastic=None, rng_seed=None, nuc_extra=3,
-            outdir=None, xml=False, verbose=False):
+            seed_n=None, outdir=None, xml=False, verbose=False):
     """Run one simulation.  `event` picks the defaults for ns/delay/runtime/
     stochastic from PAPERS[paper]; pass event=None to give them all explicitly.
     Seeds are nucleation events; stochastic=True adds random nucleation with
-    edge energy edge_kT (kT)."""
+    edge energy edge_kT (kT).  seed_n: pre-formed domes of seed_n dimers instead
+    of critical nuclei (taken evenly from the whole bulk, as the paper's
+    initial_phitot)."""
     P = PAPERS[paper]
     pre = P["events"].get(event, {}) if event else {}
     ns = pre.get("ns", 1) if ns is None else ns
@@ -125,7 +127,7 @@ def run_one(event, conc_uM, spacing_um, paper="v2", ns=None, delay=None, length_
     L = length_um * 1e-6
     sp = spacing_um * 1e-6
     start = (L - (ns - 1) * sp) / 2.0
-    seeds = [SpineSeed(settle + n * delay, start + n * sp) for n in range(ns)]
+    seeds = [SpineSeed(settle + n * delay, start + n * sp, n=seed_n) for n in range(ns)]
     be = make_backend(backend, L, conc_uM * 1e-3, D_um2 * 1e-12, dt, inactive_uM * 1e-3)
     d = Dendrite(be, params, seeds=seeds, sources=sources, nucleation=nuc,
                  turnover=turnover, threshold=threshold, verbose=verbose)

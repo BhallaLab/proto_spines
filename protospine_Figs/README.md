@@ -7,7 +7,8 @@ folders are not touched.
 
 | Folder | Status |
 |---|---|
-| `Fig1/` | Panels C–J: scripts ported, data not generated yet |
+| `Fig1/` | Panels C–J: scripts ported, quick test done |
+| `Fig2/` | Panels D–H recomputed (A, B from stored data): scripts ported, quick test done |
 
 Shared code:
 
@@ -18,4 +19,4 @@ Shared code:
 
 The scripts find `protospine_2nd_order` from their own location, so they can
 be run from any directory. They need numpy, scipy, pandas and matplotlib
-(seaborn is not needed). MOOSE is not needed for Fig 1.
+(seaborn is not needed). MOOSE is not needed for Figs 1 and 2.

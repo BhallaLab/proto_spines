@@ -74,11 +74,17 @@ class Turnover:
 @dataclass
 class SpineSeed:
     """A nucleation event at a prescribed time and position.  (width and theta
-    only apply to the legacy flat dummy seed, Dendrite.add_spine().)"""
+    only apply to the legacy flat dummy seed, Dendrite.add_spine().)
+
+    n: if given, a pre-formed dome of n dimers is placed instead of a critical
+    nucleus, with the dimers taken evenly from the whole bulk (as the paper's
+    initial_phitot); otherwise ceil(N*) + extra dimers from the nearby bulk.
+    """
     time: float
     location: float
     width: float = 0.5e-6
     theta: float = 0.2
+    n: Optional[float] = None
 
 
 class Dendrite:
@@ -112,11 +118,13 @@ class Dendrite:
         self._apply_turnover()
 
     # ------------------------------------------------------------ nucleation
-    def nucleate(self, location, kind="seed"):
+    def nucleate(self, location, kind="seed", n=None):
         """Place a nucleus of ceil(N*) + extra dimers at `location` (m).
 
         The dimers are taken from the bulk (cytosol), nearest voxels first, and
         put on the membrane in the voxel at `location`, so IRSp53 is conserved.
+        With n given, a pre-formed dome of n dimers is placed instead, taken
+        evenly from the whole bulk.
         Returns the new ProtoSpine, or None if the local bulk has no driving
         force (|dmu| <= 0) or not enough dimers.
         """
@@ -124,19 +132,25 @@ class Dendrite:
         i = int(np.clip(location // be.diffL, 0, be.n_vox - 1))
         cyt = be.get("cytosol")
         c_loc = cyt[i] / (NA * be.vox_vol)
-        n = self.nucm.nucleus_size(c_loc)
+        preformed = n is not None
+        if not preformed:
+            n = self.nucm.nucleus_size(c_loc)
         rec = dict(time=be.t, location=(i + 0.5) * be.diffL, conc=c_loc, n=n, kind=kind, ok=False)
-        if n is None:
+        if n is None or (preformed and cyt.sum() < n):
             self.nucleation_log.append(rec)
             return None
-        lo = hi = i
-        while cyt[lo:hi + 1].sum() < n:
-            if lo == 0 and hi == be.n_vox - 1:
-                self.nucleation_log.append(rec)
-                return None
-            lo, hi = max(lo - 1, 0), min(hi + 1, be.n_vox - 1)
-        window = cyt[lo:hi + 1]
-        cyt[lo:hi + 1] = window - window * (n / window.sum())
+        if preformed:
+            cyt = cyt * (1.0 - n / cyt.sum())
+            c_loc = cyt[i] / (NA * be.vox_vol)
+        else:
+            lo = hi = i
+            while cyt[lo:hi + 1].sum() < n:
+                if lo == 0 and hi == be.n_vox - 1:
+                    self.nucleation_log.append(rec)
+                    return None
+                lo, hi = max(lo - 1, 0), min(hi + 1, be.n_vox - 1)
+            window = cyt[lo:hi + 1]
+            cyt[lo:hi + 1] = window - window * (n / window.sum())
         mem = be.get("membrane")
         mem[i] += n
         be.set("cytosol", cyt)
@@ -384,7 +398,7 @@ class Dendrite:
             t = self.be.t
             while self.seeds and t > self.seeds[0].time:
                 sd = self.seeds.pop(0)
-                self.nucleate(sd.location, "seed")
+                self.nucleate(sd.location, "seed" if sd.n is None else "preformed", n=sd.n)
             if self.nucleation.stochastic:
                 self._stochastic_nucleation(self.record_dt)
             self._apply_sources(t)
