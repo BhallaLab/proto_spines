@@ -52,7 +52,7 @@ scripts.
 |---|---|---|---|---|
 | **Fig 1** | Energy landscapes of a membrane bump: sharp and shallow branches, phase diagrams, energy terms, shapes (panels C–J) | `protospine_Figs/Fig1/` | about 10 CPU-hours: about 15 min on 64 cores, 1.5–2 h on an 8-core laptop | [Fig1/README.md](protospine_Figs/Fig1/README.md) |
 | **Fig 2** | Wave pinning vs energy minimisation: wave speed, steady-state energies, spine merging, where spines form over k_agg × concentration (panels D–H; A, B from stored data) | `protospine_Figs/Fig2/` | about 1 CPU-hour: about 10 min on 16 cores | [Fig2/README.md](protospine_Figs/Fig2/README.md) |
-| Fig 3 | *to be added* | `protospine_Figs/Fig3/` | | |
+| **Fig 3** | Spine formation, competition and merging: final spine number, N-spine energy minima, kymographs of competing and merging spines, depletion around a spine, minimum spacing (panels A–I) | `protospine_Figs/Fig3/` | about 30 CPU-hours: 30–40 min on 64 cores | [Fig3/README.md](protospine_Figs/Fig3/README.md) |
 | Fig 4 | *to be added* | `protospine_Figs/Fig4/` | | |
 | Fig 5 | *to be added* | `protospine_Figs/Fig5/` | | |
 
@@ -89,3 +89,15 @@ python3 plot_fig2.py                    # -> Fig2.png
 
 Fig 2 uses Fig 1's parameters (k̂ 40, k_agg −40). `Fig2/README.md` explains
 how the simulated spines are started.
+
+### Fig 3
+
+```bash
+cd protospine_Figs/Fig3
+python3 make_fig3_data.py --jobs 64     # about 30-40 min
+python3 plot_fig3.py                    # -> Fig3.png
+```
+
+Fig 3 uses k̂ 40 with k_agg −60, because its spines start from seeded nuclei,
+which dissolve at Fig 1's k_agg −40 below about 0.6 µM. `Fig3/README.md`
+explains the choice.
