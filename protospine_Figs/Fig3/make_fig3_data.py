@@ -16,8 +16,9 @@ Seeds are critical nuclei created at t = 1 + n * delay s, centred on 10 um,
 Jobs
   * count: 4 seeds, delay 2 s, extra 180 s, CONC_A x SPACING_A (200 runs) -> panel A
   * pair: 2 seeds, extra 60 s, DELAY_I x CONC_I x SPACING_I (240 runs) -> panel I
-      three of them also keep a kymograph of the bound IRSp53 (KYMO)  -> D, F, G
-    plus one run in which a dome is lost after the bulk is halved (COMPETE) -> E
+      three of them also keep a kymograph of the bound IRSp53 (KYMO)  -> C, D, E
+    plus one run in which a dome is lost after the bulk is halved (COMPETE) -> F
+    and one in which the second spine is lost before it forms a dome (PREDOME) -> G
   * single: 1 seed, extra 60 s, CONC_H; cytosol profile at H_TIME s   -> panel H
   * analytic: the sharp-branch minimum for N = 1, 2, 4 spines on the 20 um
     dendrite, i.e. one spine per 20/N um closed segment, CONC_BC     -> B, C
@@ -25,7 +26,8 @@ Jobs
 Files (data/, or data_quick/ with --quick)
   sim_ns<n>_conc<c>_delay<d>_spacing<s>.csv   every shape update, one row per spine
   kymo_ns<n>_conc<c>_delay<d>_spacing<s>.npz  t, x (um), membrane (bound dimers per voxel)
-  sim_/kymo_..._halve.*                       the panel E run (COMPETE)
+  sim_/kymo_..._halve.*                       the panel F run (COMPETE)
+  sim_/kymo_..._long.*                        the panel G run (PREDOME)
   profile_ns1_conc<c>.csv                     x (um), cytosol (uM) at H_TIME
   analytic_N<n>_conc<c>.csv                   energy landscape (../landscape.py)
   analytic_minima.csv                         N, conc, minimum of each landscape
@@ -34,7 +36,7 @@ Usage:
   python3 make_fig3_data.py                 # everything, all cores
   python3 make_fig3_data.py --jobs 64
   python3 make_fig3_data.py --quick         # dt = 5 ms, coarse landscape, into data_quick/
-  python3 make_fig3_data.py --only count | pair | compete | single | analytic
+  python3 make_fig3_data.py --only count | pair | compete | predome | single | analytic
 """
 import argparse
 import itertools
@@ -75,6 +77,11 @@ KYMO = {"D": (0.4, 25.0, 0.3), "F": (0.4, 25.0, 1.0),    # D, F: competition, 1 
 # hold only about half the IRSp53, so E uses weaker aggregation (k_agg -35) than
 # the rest of the figure; at -60 the domes hold 96-99% and halving the bulk
 # removes too little. Shapes every E_SNAP s in the plot.
+# panel G: a second spine competed out before it forms a dome. It nucleates
+# 15 s after the first, stays a flat patch (theta 0.01) while it grows, and is
+# dissolved at about 198 s, when the first spine's depletion of the bulk makes
+# it subcritical. A longer run than the grid's.
+PREDOME = dict(conc=0.2, delay=15.0, spacing=0.75, extra=215.0, tag="_long")
 COMPETE = dict(conc=0.6, delay=0.2, spacing=1.0, khat=40.0, kagg=-35.0, seed_n=1400.0,
                halve_at=150.0, halve=0.5, runtime=400.0, tag="_halve")
 E_SNAP = 50.0
@@ -200,6 +207,8 @@ def sim_jobs():
         out.append(("pair", (2, c, d, sp, PAIR_EXTRA, (c, d, sp) in KYMO.values(), False, "")))
     m = COMPETE
     out.append(("compete", (2, m["conc"], m["delay"], m["spacing"], 0.0, True, False, m["tag"], m)))
+    m = PREDOME
+    out.append(("predome", (2, m["conc"], m["delay"], m["spacing"], m["extra"], True, False, m["tag"])))
     for c in CONC_H:
         out.append(("single", (1, c, 0.0, 0.5, PAIR_EXTRA, False, True, "")))
     return out
@@ -209,7 +218,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--jobs", type=int, default=os.cpu_count())
     ap.add_argument("--force", action="store_true", help="recompute existing files")
-    ap.add_argument("--only", choices=("count", "pair", "compete", "single", "analytic"))
+    ap.add_argument("--only", choices=("count", "pair", "compete", "predome", "single", "analytic"))
     ap.add_argument("--quick", action="store_true",
                     help="dt = 5 ms and a coarse landscape, into data_quick/")
     a = ap.parse_args()

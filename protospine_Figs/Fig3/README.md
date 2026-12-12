@@ -14,8 +14,8 @@ Options:
 
 * `make_fig3_data.py`:
   * `--jobs N`: number of processes (default: all cores).
-  * `--only count|pair|compete|single|analytic`: run only one kind of job
-    (`compete` is the panel E run).
+  * `--only count|pair|compete|predome|single|analytic`: run only one kind of job
+    (`compete` is the panel F run, `predome` the panel G run).
   * `--quick`: a 5 ms time step in the simulations (instead of 1 ms) and a
     coarse landscape, written to `data_quick/`.
   * `--force`: recompute files that already exist. Without it, existing
@@ -30,10 +30,11 @@ job on a loaded 8-core laptop; an idle core is about twice as fast):
 * 200 runs with 4 seeds, 187 s simulated each, about 7 min each (panel A,
   three quarters of the total);
 * 240 runs with 2 seeds, 61–161 s simulated each, about 2–3 min each
-  (panels D, F, G, I);
-* one run with 2 pre-formed domes, 400 s simulated, about 2 min (panel E);
+  (panels C, D, E, I);
+* one run with 2 pre-formed domes, 400 s simulated, about 2 min (panel F);
+* one run with 2 seeds, 231 s simulated, about 2–3 min (panel G);
 * 3 runs with 1 seed, 61 s simulated each (panel H);
-* one analytical job, about 5 min (panels B, C).
+* one analytical job, about 5 min (panel B).
 
 That is about 30–40 min with `--jobs 64` on a server, or about 20–25 min
 with `--jobs 120`. The longest single job takes about 7 min. On an 8-core
@@ -54,7 +55,7 @@ At k_agg −60 seeds survive from 0.1 µM. At 0.4 µM with a 25 s delay, the
 second of two seeds 0.3 µm apart is lost, while at 0.5 and 1.0 µm both
 survive, as in the paper. At k_agg −50 one is lost even at 1.0 µm.
 
-**Panel E uses k_agg −35 and pre-formed domes.** A dome has a preferred
+**Panel F uses k_agg −35 and pre-formed domes.** A dome has a preferred
 size: an energy minimum. Two domes sharing the bulk both settle there, stop
 drawing IRSp53, and coexist. So a neighbour cannot starve a dome. In about 50
 two-seed probe runs at k_agg −50 to −60, every second spine that became a dome
@@ -73,11 +74,12 @@ dimers.
 | Panel | Content | Source |
 |---|---|---|
 | A | Final number of spines from 4 seeds 2 s apart, over seed spacing (0.1–2.0 µm) × concentration (0.1–1.0 µM), at the end of the run (187 s; the paper read its runs at about 122 s). Grey: not run | `data/sim_ns4_*.csv` |
-| B | Minimum-energy shapes of 4, 2 and 1 spines on the 20 µm dendrite at 0.4 µM, with the total energy of each arrangement. One height scale, with the tallest (N = 1) filling 80% of it | `data/analytic_minima.csv` |
-| C | The same three shapes overlaid | `data/analytic_minima.csv` |
-| D, F | Bound IRSp53 along the dendrite against time (white: none): two seeds 25 s apart at 0.4 µM, spacing 0.3 µm (the second seed fails) and 1.0 µm (both survive). F also shows the dome shapes when the second seed is created and 25 s later, on one height scale | `data/kymo_ns2_*.npz`, `data/sim_ns2_*.csv` |
-| E | How a dome is lost: two pre-formed domes of 1400 dimers, 1 µm apart, at 0.6 µM and k_agg −35, settle at the two-dome equilibrium (each about 1400 dimers, θ 0.31; 49% of the IRSp53 bound). At 150 s half of the bulk IRSp53 is removed, as halving IRSp53 activation would; that is about a quarter of the total. Both domes shrink and flatten; at about 257 s the smaller reaches 760 dimers (θ 0.10), becomes a subcritical flat patch and is lost, and the other regrows to about 1300 dimers. Shapes every 50 s and just before the loss, each on its time line | `data/*_halve.*` |
-| G | The same for two spines that merge (0.8 µM, 0.5 µm, 5 s): the shapes just before the merge and 5 s after it | as D, F |
+| B | Minimum-energy shapes of 4, 2 and 1 spines on the 20 µm dendrite at 0.4 µM, overlaid; the legend gives the total energy of each arrangement | `data/analytic_minima.csv` |
+| C | Bound IRSp53 along the dendrite against time (white: none), two seeds 25 s apart at 0.4 µM, 1.0 µm apart: both survive. Dome shapes when the second seed is created and 25 s later, on one height scale | `data/kymo_ns2_*.npz`, `data/sim_ns2_*.csv` |
+| D | The same at 0.3 µm spacing: the second seed fails at once | as C |
+| E | Two spines that merge (0.8 µM, 0.5 µm, 5 s): the shapes just before the merge and 5 s after it | as C |
+| F | How a dome is lost: two pre-formed domes of 1400 dimers, 1 µm apart, at 0.6 µM and k_agg −35, settle at the two-dome equilibrium (each about 1400 dimers, θ 0.31; 49% of the IRSp53 bound). At 150 s half of the bulk IRSp53 is removed, as halving IRSp53 activation would; that is about a quarter of the total. Both domes shrink and flatten; at about 257 s the smaller reaches 760 dimers (θ 0.10), becomes a subcritical flat patch and is lost, and the other regrows to about 1300 dimers. Shapes every 50 s and just before the loss, each on its time line | `data/*_halve.*` |
+| G | A second spine competed out before it forms a dome: 0.2 µM, 0.75 µm, second seed 15 s after the first, 231 s run. The second spine nucleates and grows to about 560 dimers but stays a flat patch (θ ≤ 0.03); at about 198 s the first spine's depletion of the bulk makes it subcritical and it is lost. Shapes every 50 s and just before the loss | `data/*_long.*` |
 | H | Cytosolic IRSp53 against distance from a single spine at t = 50 s, at 0.4, 0.6 and 0.8 µM | `data/profile_ns1_*.csv` |
 | I | The smallest spacing (of 0.2–1.5 µm) at which both of 2 seeds survive, over concentration (0.2–1.0 µM) × delay (0.2–50 s). White: no spacing tested gives two spines. Grey: not run | `data/sim_ns2_*.csv` |
 
