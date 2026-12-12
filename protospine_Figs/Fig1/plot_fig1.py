@@ -136,11 +136,15 @@ def plot_heat(axis_heat, axis_plot, n_tot, khat_select, kagg_select, line_plots)
     axis_plot.spines[["top", "bottom", "left", "right"]].set_visible(False)
     axis_plot.set_xticks([])
     axis_plot.set_yticks([])
-    axis_plot.set_ylabel("$10^{3} * K_{B}T$")
-    axis_plot.yaxis.set_label_coords(-0.15, 0.5)
-    axis_plot.set_xlabel(r"$\phi_{tot}$")
-    for i, y0 in enumerate((0.96, 0.48, 0.00)):
-        ax = axis_plot.inset_axes([0.0, y0, 0.75, 0.30], transform=axis_plot.transData)
+    # stack the three landscapes in the order of their rows on the heatmap (most
+    # negative k_agg at the top), so the linking arrows do not cross; all three
+    # stay inside axis_plot, below its panel label
+    order = sorted(range(3), key=lambda i: (kagg_select[i], khat_select[i]))
+    slots = (0.72, 0.36, 0.0)                      # top, middle, bottom (axes fraction)
+    insets = [None] * 3
+    for slot, i in enumerate(order):
+        ax = axis_plot.inset_axes([0.0, slots[slot], 1.0, 0.26])
+        insets[i] = ax
         df = samples[i]
         ax.plot(df["phitot"], df[HIGHE] / 1e3, "magenta",
                 label=f"({khat_select[i]}, {kagg_select[i]})")
@@ -149,18 +153,24 @@ def plot_heat(axis_heat, axis_plot, n_tot, khat_select, kagg_select, line_plots)
             ax.text(0.98, 0.9, "no shallow branch", color="b", ha="right", va="top",
                     fontsize="xx-small", transform=ax.transAxes)
         ax.spines[["top", "right"]].set_visible(False)
-        if i < 2:
+        if slot < 2:
             ax.set_xticks([])
+        else:
+            ax.set_xlabel(r"$\phi_{tot}$")
+        if slot == 1:
+            ax.set_ylabel("$10^{3} * K_{B}T$")
+            ax.yaxis.set_label_coords(-0.22, 0.5)
+    return insets
 
 
 # ------------------------------------------------------------------ figure layout
-figH = plt.figure(figsize=(14, 54))
-ax = {}
-for r in range(5):
-    for c in range(2):
-        ax[r, c] = plt.subplot2grid((5, 2), (r, c))
+figH = plt.figure(figsize=(14, 28))
+# row C/D is a little taller than the rest, to hold the three landscapes of C
+gs = figH.add_gridspec(5, 2, height_ratios=[1, 1.4, 1, 1, 1], hspace=0.5, wspace=0.3,
+                       left=0.1, right=0.88, bottom=0.04, top=0.98)
+ax = {(r, c): figH.add_subplot(gs[r, c]) for r in range(5) for c in range(2)}
 for (r, c), lab in zip(sorted(ax), "ABCDEFGHIJ"):
-    ax[r, c].text(-0.05 if r == 1 else -0.1, 1.1, lab, weight="bold", ha="left", va="bottom",
+    ax[r, c].text(-0.18 if c == 0 else -0.1, 1.06, lab, weight="bold", ha="left", va="bottom",
                   transform=ax[r, c].transAxes)
 for a in (ax[0, 0], ax[0, 1], ax[1, 0]):
     a.spines[["right", "top", "bottom", "left"]].set_visible(False)
@@ -168,11 +178,10 @@ for a in (ax[0, 0], ax[0, 1], ax[1, 0]):
     a.set_yticks([])
 
 # C, D: phase diagram at CONC_CD with three example landscapes
-plot_heat(ax[1, 1], ax[1, 0], N_CD, INSET_KHAT, INSET_KAGG, True)
-d_insets = ax[1, 0].child_axes
+d_insets = plot_heat(ax[1, 1], ax[1, 0], N_CD, INSET_KHAT, INSET_KAGG, True)
 ax[1, 1].set_title(f"{conc_uM(N_CD):.2f}" + r"$\mu M$")
 marker_xy = [cell(*p) for p in INSETS]
-conn_colors = ["limegreen", "orange", "cyan"]
+conn_colors = ["limegreen", "orange", "magenta"]
 for xy, col in zip(marker_xy, conn_colors):
     ax[1, 1].plot(*xy, marker="o", color=col, markersize=10, markerfacecolor="none",
                   markeredgewidth=2)
@@ -262,12 +271,6 @@ for a, pe, kinds, (kg, kh) in ((ax[4, 0], N_CD, ("min_low", "min_high"), select_
     a.spines[["right", "top"]].set_visible(False)
 
 # ------------------------------------------------------------------ final layout
-figH.subplots_adjust(hspace=0.8, wspace=0.5, bottom=0.05, top=0.95)
-pos = aE.get_position()
-aE.set_position([pos.x0, pos.y0, pos.width * 0.75, pos.height])
-for a in (ax[1, 1], ax[2, 1]):
-    pos = a.get_position()
-    a.set_position([pos.x0, pos.y0, pos.width * 0.85, pos.height])
 figH.add_artist(mpatches.ConnectionPatch(
     xyA=sel_xy, coordsA="data", axesA=ax[2, 1], xyB=(1.0, 0.5), coordsB="axes fraction",
     axesB=aE, arrowstyle="->", color="red", lw=1.5, zorder=5, clip_on=False))
