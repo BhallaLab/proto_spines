@@ -172,3 +172,15 @@ def test_merge_keeps_the_bound_dimers_of_both_domes():
     i = next(k for k in range(1, len(log)) if len(log[k]["uid"]) == 1 and len(log[k - 1]["uid"]) == 2)
     before, after = sum(log[i - 1]["phitot"]), log[i]["phitot"][0]
     assert abs(after - before) < 0.05 * before
+
+
+def test_touching_domes_keep_their_dimers():
+    """Two domes whose bound regions touch become one run without passing
+    through the merge step (0.4 uM, 0.3 um, 10 s, k_agg -60): the new dome
+    holds both counts."""
+    d = events.run_one(None, 0.4, 0.3, ns=2, delay=10.0, runtime=18.5, dt=5e-3,
+                       khat=40.0, k_agg=-60.0)
+    log = d.shape_log
+    i = next(k for k in range(1, len(log)) if len(log[k]["uid"]) == 1 and len(log[k - 1]["uid"]) == 2)
+    before, after = sum(log[i - 1]["phitot"]), log[i]["phitot"][0]
+    assert abs(after - before) < 0.05 * before

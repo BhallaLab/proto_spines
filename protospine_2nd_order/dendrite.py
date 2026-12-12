@@ -245,6 +245,24 @@ class Dendrite:
                     break
         return spines
 
+    @staticmethod
+    def _source_span(a, b, runs0):
+        """[a, b] widened to every starting bound region (runs0) it overlaps."""
+        lo, hi = a, b
+        for r0, r1 in runs0:
+            if r0 <= b and r1 >= a:
+                lo, hi = min(lo, r0), max(hi, r1)
+        return lo, hi
+
+    def _move_bound(self, lo, hi, a, b):
+        """Move membrane and mem_gdp in voxels lo..hi evenly into a..b."""
+        for name in ("membrane", "mem_gdp"):
+            v = self.be.get(name)
+            tot = v[lo:hi + 1].sum()
+            v[lo:hi + 1] = 0.0
+            v[a:b + 1] = tot / (b - a + 1)
+            self.be.set(name, v)
+
     def _gather(self, m, a, b):
         """Move the bound dimers of merging domes a, b into the merged dome m.
 
@@ -257,13 +275,7 @@ class Dendrite:
         dL, nv = self.be.diffL, self.be.n_vox
         spans = [s.dome_voxels(dL, nv) for s in (a, b, m)]
         lo, hi = min(p[0] for p in spans), max(p[1] for p in spans)
-        ma, mb = spans[2]
-        for name in ("membrane", "mem_gdp"):
-            v = self.be.get(name)
-            tot = v[lo:hi + 1].sum()
-            v[lo:hi + 1] = 0.0
-            v[ma:mb + 1] = tot / (mb - ma + 1)
-            self.be.set(name, v)
+        self._move_bound(lo, hi, *spans[2])
 
     # -------------------------------------------------------- shape update
     def update_shapes(self):
@@ -273,12 +285,17 @@ class Dendrite:
         cytc = cyt / (NA * be.vox_vol)
         prev = self.spines
         runs = self._runs(mem > self.mem_min)
+        runs0 = [(int(z[0]), int(z[-1])) for z in runs]   # the bound regions at the start
         footprints = None
         new = []
         for it in range(self.n_iter):
             new = []
             for z in runs:
-                memN, cytN = mem[z].sum(), cyt[z].sum()
+                # count the dimers of every bound region this run touches, not only
+                # those inside it: on later passes a run is a dome's footprint,
+                # which can be narrower than the region the dome came from
+                a, b = self._source_span(int(z[0]), int(z[-1]), runs0)
+                memN, cytN = mem[a:b + 1].sum(), cyt[z].sum()
                 local = (memN + cytN) / (NA * be.vox_vol * len(z))
                 if local <= self.threshold:
                     continue
@@ -302,6 +319,11 @@ class Dendrite:
             footprints = fp
             runs = [np.arange(a, b + 1) for a, b in fp]
             prev = new
+        for s in new:                                  # bring them into the footprint
+            a, b = s.dome_voxels(dL, nv)
+            lo, hi = self._source_span(a, b, runs0)
+            if (lo, hi) != (a, b):
+                self._move_bound(lo, hi, a, b)
         if self.nucleation.existence:
             new = self._existence(new, cytc)
         self.spines = new
