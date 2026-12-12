@@ -34,7 +34,7 @@ def load_original_fig3():
     import matplotlib
     matplotlib.use("Agg")
     ns = {"__name__": "TE"}
-    src = open(os.path.join(REPO, "source_codes_Fig3", "totalEnergy.py")).read()
+    src = open(os.path.join(REPO, "OLD", "source_codes_Fig3", "totalEnergy.py")).read()
     with contextlib.redirect_stdout(io.StringIO()):
         exec(compile(src, "totalEnergy.py", "exec"), ns)
     return ns

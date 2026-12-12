@@ -2,7 +2,7 @@
 Free energy of a single IRSp53 proto-spine on a cylindrical dendrite.
 
 This module condenses the energy code that was duplicated across
-Fig1/, source_codes_Fig2..5/ (totalEnergy.py, prob_comp.py, compute_geom.py,
+OLD/Fig1/, OLD/source_codes_Fig2..5/ (totalEnergy.py, prob_comp.py, compute_geom.py,
 chemModel.py) into one parameter object and one class.
 
 Geometry (all SI internally):

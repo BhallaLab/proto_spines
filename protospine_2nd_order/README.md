@@ -22,8 +22,8 @@ the first-order model, so results here are not expected to match the paper
 until they are refitted.
 
 A single, tested implementation of the IRSp53 proto-spine energy and the
-dendrite-level simulation that was duplicated across `Fig1/` and
-`source_codes_Fig2..5/`.
+dendrite-level simulation that was duplicated across `OLD/Fig1/` and
+`OLD/source_codes_Fig2..5/`.
 
 | file | contents |
 |---|---|
