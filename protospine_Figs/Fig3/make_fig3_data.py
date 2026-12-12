@@ -17,7 +17,7 @@ Jobs
   * count: 4 seeds, delay 2 s, extra 180 s, CONC_A x SPACING_A (200 runs) -> panel A
   * pair: 2 seeds, extra 60 s, DELAY_I x CONC_I x SPACING_I (240 runs) -> panel I
       three of them also keep a kymograph of the bound IRSp53 (KYMO)  -> D, F, G
-    plus one longer run in which the second spine is lost (COMPETE)   -> E
+    plus one run in which a dome is lost after the bulk is halved (COMPETE) -> E
   * single: 1 seed, extra 60 s, CONC_H; cytosol profile at H_TIME s   -> panel H
   * analytic: the sharp-branch minimum for N = 1, 2, 4 spines on the 20 um
     dendrite, i.e. one spine per 20/N um closed segment, CONC_BC     -> B, C
@@ -25,7 +25,7 @@ Jobs
 Files (data/, or data_quick/ with --quick)
   sim_ns<n>_conc<c>_delay<d>_spacing<s>.csv   every shape update, one row per spine
   kymo_ns<n>_conc<c>_delay<d>_spacing<s>.npz  t, x (um), membrane (bound dimers per voxel)
-  sim_/kymo_..._long.*                        the panel E run (COMPETE)
+  sim_/kymo_..._halve.*                       the panel E run (COMPETE)
   profile_ns1_conc<c>.csv                     x (um), cytosol (uM) at H_TIME
   analytic_N<n>_conc<c>.csv                   energy landscape (../landscape.py)
   analytic_minima.csv                         N, conc, minimum of each landscape
@@ -68,10 +68,15 @@ PAIR_EXTRA = 60.0
 # runs of the panel I grid whose bound IRSp53 is kept as a kymograph: (conc, delay, spacing)
 KYMO = {"D": (0.4, 25.0, 0.3), "F": (0.4, 25.0, 1.0),    # D, F: competition, 1 and 2 survive
         "G": (0.8, 5.0, 0.5)}                           # G: merging
-# panel E: a second spine lost to competition. It forms, grows, flattens as the
-# first spine depletes the bulk, and dissolves (about 200 s), so the run is longer
-# than the grid's; kept as a kymograph, with shapes every E_SNAP s in the plot
-COMPETE = dict(conc=0.2, delay=15.0, spacing=0.75, extra=215.0, tag="_long")
+# panel E: how a dome is lost. Two pre-formed domes (no nucleation) settle at
+# the two-dome equilibrium; then half of the bulk (cytosolic) IRSp53 is removed
+# at HALVE_AT s, as a halving of IRSp53 activation would. Both domes shrink; the
+# smaller flattens and is lost, and the other regrows. This needs domes that
+# hold only about half the IRSp53, so E uses weaker aggregation (k_agg -35) than
+# the rest of the figure; at -60 the domes hold 96-99% and halving the bulk
+# removes too little. Shapes every E_SNAP s in the plot.
+COMPETE = dict(conc=0.6, delay=0.2, spacing=1.0, khat=40.0, kagg=-35.0, seed_n=1400.0,
+               halve_at=150.0, halve=0.5, runtime=400.0, tag="_halve")
 E_SNAP = 50.0
 KYMO_HALF = 1.5                                # um either side of the centre
 # panel H: one spine, cytosol profile
@@ -103,19 +108,27 @@ def _single_thread():
 
 # ---------------------------------------------------------------- simulations
 def run_sim(job, outdir, force, quick):
-    """job = (ns, conc, delay, spacing, extra, kymo, profile, tag)."""
+    """job = (ns, conc, delay, spacing, extra, kymo, profile, tag[, overrides]).
+    overrides (panel E): khat, kagg, seed_n (pre-formed domes), runtime, and
+    halve_at / halve: at halve_at s the cytosolic IRSp53 is scaled by halve."""
     _single_thread()
     import numpy as np
     import pandas as pd
     from protospine_2nd_order.events import run_one
-    ns, conc, delay, spacing, extra, kymo, profile, tag = job
+    ns, conc, delay, spacing, extra, kymo, profile, tag = job[:8]
+    ov = job[8] if len(job) > 8 else {}
     f = sim_name(outdir, ns, conc, delay, spacing, tag)
     if os.path.exists(f) and not force:
         return job[:4], 0.0, "skipped"
     t0 = time.time()
-    runtime = SETTLE + (ns - 1) * delay + extra
-    d = run_one(None, conc, spacing, ns=ns, delay=delay, runtime=runtime, settle=SETTLE,
-                dt=5e-3 if quick else 1e-3, D_um2=D_CYT, khat=KHAT, k_agg=KAGG)
+    runtime = ov.get("runtime", SETTLE + (ns - 1) * delay + extra)
+    t_halve = ov.get("halve_at")
+    d = run_one(None, conc, spacing, ns=ns, delay=delay, runtime=t_halve or runtime, settle=SETTLE,
+                dt=5e-3 if quick else 1e-3, D_um2=D_CYT, khat=ov.get("khat", KHAT),
+                k_agg=ov.get("kagg", KAGG), seed_n=ov.get("seed_n"))
+    if t_halve:                                    # remove part of the bulk IRSp53, then go on
+        d.be.set("cytosol", ov["halve"] * d.be.get("cytosol"))
+        d.run(runtime)
     rows = []
     for rec in d.shape_log:
         for i, uid in enumerate(rec["uid"]):
@@ -186,7 +199,7 @@ def sim_jobs():
     for d, c, sp in itertools.product(DELAY_I, CONC_I, SPACING_I):
         out.append(("pair", (2, c, d, sp, PAIR_EXTRA, (c, d, sp) in KYMO.values(), False, "")))
     m = COMPETE
-    out.append(("compete", (2, m["conc"], m["delay"], m["spacing"], m["extra"], True, False, m["tag"])))
+    out.append(("compete", (2, m["conc"], m["delay"], m["spacing"], 0.0, True, False, m["tag"], m)))
     for c in CONC_H:
         out.append(("single", (1, c, 0.0, 0.5, PAIR_EXTRA, False, True, "")))
     return out

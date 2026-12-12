@@ -31,7 +31,7 @@ job on a loaded 8-core laptop; an idle core is about twice as fast):
   three quarters of the total);
 * 240 runs with 2 seeds, 61–161 s simulated each, about 2–3 min each
   (panels D, F, G, I);
-* one run with 2 seeds, 231 s simulated (panel E);
+* one run with 2 pre-formed domes, 400 s simulated, about 2 min (panel E);
 * 3 runs with 1 seed, 61 s simulated each (panel H);
 * one analytical job, about 5 min (panels B, C).
 
@@ -54,11 +54,19 @@ At k_agg −60 seeds survive from 0.1 µM. At 0.4 µM with a 25 s delay, the
 second of two seeds 0.3 µm apart is lost, while at 0.5 and 1.0 µm both
 survive, as in the paper. At k_agg −50 one is lost even at 1.0 µm.
 
-With two seeds, the second spine is never lost gradually. It keeps growing,
-merges with the first, fails at once as a nucleus in the depleted bulk, or
-(panel E) stays a flat patch that the first spine's depletion eventually
-makes subcritical. Gradual starvation happens with four seeds (panel A),
-where the inner spines shrink and vanish after 70–170 s.
+**Panel E uses k_agg −35 and pre-formed domes.** A dome has a preferred
+size: an energy minimum. Two domes sharing the bulk both settle there, stop
+drawing IRSp53, and coexist. So a neighbour cannot starve a dome. In about 50
+two-seed probe runs at k_agg −50 to −60, every second spine that became a dome
+survived or merged; only flat patches were lost. A dome is lost when the
+IRSp53 supply falls. At k_agg −60, though, the domes hold 96–99% of the
+IRSp53, so halving the bulk removes almost nothing. The bound fraction is
+about 1 − (equilibrium bulk level / total), and the equilibrium bulk level is
+set by k̂ and k_agg: about 0.01 µM at k_agg −60 but 0.31 µM at −35. At −35
+and 0.6 µM two domes hold 49%, and halving the bulk leaves enough IRSp53 for
+one dome but not two. Seeds do not nucleate reliably there, so the domes are
+pre-formed (`seed_n`). Without the halving both domes stay at about 1400
+dimers.
 
 ## Panels and data
 
@@ -68,7 +76,7 @@ where the inner spines shrink and vanish after 70–170 s.
 | B | Minimum-energy shapes of 4, 2 and 1 spines on the 20 µm dendrite at 0.4 µM, with the total energy of each arrangement. One height scale, with the tallest (N = 1) filling 80% of it | `data/analytic_minima.csv` |
 | C | The same three shapes overlaid | `data/analytic_minima.csv` |
 | D, F | Bound IRSp53 along the dendrite against time (white: none): two seeds 25 s apart at 0.4 µM, spacing 0.3 µm (the second seed fails) and 1.0 µm (both survive). F also shows the dome shapes when the second seed is created and 25 s later, on one height scale | `data/kymo_ns2_*.npz`, `data/sim_ns2_*.csv` |
-| E | A second spine lost to competition: 0.2 µM, 0.75 µm, second seed 15 s after the first, 231 s run. The second spine stays a flat patch (θ = 0.01), grows to about 520 dimers, and is dissolved at about 198 s, when the first spine's depletion of the bulk makes it smaller than the critical nucleus. Shapes every 50 s and just before the loss, each drawn on its time line | `data/*_long.*` |
+| E | How a dome is lost: two pre-formed domes of 1400 dimers, 1 µm apart, at 0.6 µM and k_agg −35, settle at the two-dome equilibrium (each about 1400 dimers, θ 0.31; 49% of the IRSp53 bound). At 150 s half of the bulk IRSp53 is removed, as halving IRSp53 activation would; that is about a quarter of the total. Both domes shrink and flatten; at about 257 s the smaller reaches 760 dimers (θ 0.10), becomes a subcritical flat patch and is lost, and the other regrows to about 1300 dimers. Shapes every 50 s and just before the loss, each on its time line | `data/*_halve.*` |
 | G | The same for two spines that merge (0.8 µM, 0.5 µm, 5 s): the shapes just before the merge and 5 s after it | as D, F |
 | H | Cytosolic IRSp53 against distance from a single spine at t = 50 s, at 0.4, 0.6 and 0.8 µM | `data/profile_ns1_*.csv` |
 | I | The smallest spacing (of 0.2–1.5 µm) at which both of 2 seeds survive, over concentration (0.2–1.0 µM) × delay (0.2–50 s). White: no spacing tested gives two spines. Grey: not run | `data/sim_ns2_*.csv` |

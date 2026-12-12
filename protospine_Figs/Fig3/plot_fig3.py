@@ -7,8 +7,9 @@
   D, F  bound IRSp53 along the dendrite against time, 2 seeds 25 s apart at
         0.4 uM, spacing 0.3 / 1.0 um. F: dome shapes when the second seed is
         created and 25 s later
-  E     the same for a second spine lost to competition (0.2 uM, 0.75 um,
-        15 s; 231 s run), with the dome shapes every E_SNAP s
+  E     how a dome is lost: two pre-formed domes (k_agg -35, 0.6 uM, 1 um),
+        bulk IRSp53 halved at 150 s; dome shapes every E_SNAP s and just
+        before one dome is lost
   G     the same for two spines merging (0.8 uM, 0.5 um, 5 s), with the shapes
         just before the merge and 5 s after it
   H     cytosolic IRSp53 against distance from a single spine at H_TIME
@@ -186,13 +187,20 @@ for key, a in (("D", ax[1, 0]), ("E", ax[1, 1]), ("F", ax[1, 2]), ("G", ax[2, 0]
     a.set_ylabel("t (s)")
     df = pd.read_csv(sim_name(args.data, 2, c, d, sp, tag))
     n_end = final_count(df)
-    a.set_title(rf"{c:g} $\mu M$, {sp:g} $\mu m$, delay {d:g} s: {n_end} left", fontsize="small")
+    if key == "E":
+        a.set_title(rf"{c:g} $\mu M$, {sp:g} $\mu m$, $K_{{agg}}$ {COMPETE['kagg']:g}", fontsize="small")
+    else:
+        a.set_title(rf"{c:g} $\mu M$, {sp:g} $\mu m$, delay {d:g} s: {n_end} left", fontsize="small")
     tmax = z["t"].max()
     if key == "E":                                 # every E_SNAP s, and just before the loss
+        a.axhline(COMPETE["halve_at"], color="r", lw=2.5)
+        a.text(MID + 0.98, COMPETE["halve_at"], "bulk halved", color="r", ha="right", va="bottom",
+               fontsize="x-small")
         two = df[df["n_spines"] == 2]["time"]
-        marks = list(np.arange(E_SNAP, (two.max() if len(two) else tmax) + 1e-9, E_SNAP))
-        if len(two) and two.max() - marks[-1] > 5.0:
-            marks.append(two.max())
+        marks = [t for t in np.arange(E_SNAP, tmax - 0.5 * E_SNAP, E_SNAP)   # room for the profile
+                 if abs(t - COMPETE["halve_at"]) > 1]
+        if len(two) and two.max() < tmax - 1:      # replace the nearest snapshot by the last
+            marks = sorted([t for t in marks if abs(t - two.max()) > 15.0] + [two.max()])
         cols = matplotlib.colormaps["plasma"](np.linspace(0, 0.85, len(marks)))
         y0, y1 = a.get_ylim()
         hgt = 0.9 * min(np.diff([y0] + marks)) / (y1 - y0)    # fits below the next line
