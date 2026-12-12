@@ -150,3 +150,25 @@ def test_decaying_dome_dissolves_before_reaching_one_dimer():
     assert d.spines == []
     last = d.dissolution_log[-1]
     assert last["reason"] == "subcritical" and last["N"] >= 1.0
+
+
+def test_preformed_seed_has_given_size_and_conserves_irsp53():
+    d = events.run_one(None, 0.8, 0.0, ns=1, delay=0.0, runtime=1.2, dt=5e-3,
+                       khat=40.0, k_agg=-40.0, seed_n=2000.0)
+    tot0 = 0.8e-3 * energy.NA * d.be.vox_vol * d.be.n_vox
+    assert abs(_total(d) - tot0) < 1e-9 * tot0
+    ok = [r for r in d.nucleation_log if r["ok"]]
+    assert len(ok) == 1 and ok[0]["kind"] == "preformed" and ok[0]["n"] == 2000.0
+    assert 2000.0 <= d.shape_log[0]["phitot"][0] < 2400.0     # grows from there at 0.8 uM
+
+
+def test_merge_keeps_the_bound_dimers_of_both_domes():
+    """Two domes grow until their saddles overlap (about 25.7 s) and merge into
+    one holding both counts (Fig 2 panel D settings)."""
+    d = events.run_one(None, 0.8, 0.5, ns=2, delay=5.0, runtime=27.0, dt=5e-3,
+                       khat=40.0, k_agg=-40.0)
+    assert d.n_merges >= 1
+    log = d.shape_log
+    i = next(k for k in range(1, len(log)) if len(log[k]["uid"]) == 1 and len(log[k - 1]["uid"]) == 2)
+    before, after = sum(log[i - 1]["phitot"]), log[i]["phitot"][0]
+    assert abs(after - before) < 0.05 * before

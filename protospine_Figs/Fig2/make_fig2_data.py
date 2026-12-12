@@ -63,7 +63,7 @@ READ_TIME = 299.0                              # s, the state used in F, G, H
 D_CYT = 0.4                                    # um^2/s
 KB = 40.0                                      # 1/s
 # panel D: two spines that merge (the revised paper's Fig 3 merger settings)
-MERGE = dict(conc=0.8, spacing=0.5, delay=5.0, runtime=65.0)   # uM, um, s, s
+MERGE = dict(conc=0.8, spacing=0.5, delay=5.0, runtime=600.0)  # uM, um, s, s (long enough to settle)
 
 
 def landscape_name(outdir, kagg, khat, n):

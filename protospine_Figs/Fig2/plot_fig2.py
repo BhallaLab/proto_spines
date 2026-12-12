@@ -3,7 +3,8 @@
 Port of Fig2/fig2_data/fig2.py (origin/main); same layout.
   A, B  wave-pinning vs Turing patterns: stored/ (pattern_maker.py output, not recomputed)
   C     schematic, left empty
-  D     two spines merging (new driver): the last shape update with two domes, and the end
+  D     two spines merging (new driver): the last shape update with two domes; the merged
+        dome right after the merge and every 10 s until it settles. Midpoint at x = 10 um
   E     wave speed W_s against phi_tot at CONC_E
   F     energy of the steady state against concentration: simulation started
         from a pre-formed dome, landscape minimum (E_min) and W_s = 0 (W_s analysis)
@@ -110,31 +111,63 @@ from protospine_2nd_order.energy import ProtoSpine  # noqa: E402
 mg = pd.read_csv(merge_name(args.data, SELECT_KAGG, KHAT))
 times = mg["time"].unique()
 two = [t for t in times if (mg["time"] == t).sum() == 2]
-frames = [two[-1], times[-1]]                      # last update with two domes; the end
-d_ax = []
-for i, (t, y0) in enumerate(zip(frames, (.6, 0.0))):
-    a = inset_axes(ax[1, 1], width="50%", height="75%", bbox_to_anchor=(0, y0, 1.8, .5),
-                   bbox_transform=ax[1, 1].transAxes, loc=3)
-    rows = mg[mg["time"] == t].sort_values("location")
-    for _, r in rows.iterrows():
-        sp = ProtoSpine(location=r["location"], params=P, phitot=r["phitot"], theta=r["theta"],
-                        rm=1.0 / r["hmean"], rp=r["rp"])
-        x, y = sp.profile()
-        a.plot(x * 1e6, y * 1e6, "C0")
-    if len(rows) == 2:                             # the saddle where the domes meet
-        xs = rows.iloc[1]["sstart"] * 1e6
-        a.plot([xs, xs], [0, rows["height"].max() * 1e6], "k", linestyle="-.")
-    a.set_title(f"t = {t:.1f} s", fontsize="small")
+x_mid = mg[mg["time"] == two[0]]["location"].mean() * 1e6    # midpoint of the two domes
+SHIFT = 10.0 - x_mid                                         # plot with the midpoint at 10 um
+SNAP_DT, SETTLE = 10.0, 0.005        # snapshot every 10 s until phi_tot changes < 0.5% in 10 s
+t_merge = times[times > two[-1]][0]                          # first update after the merge
+ph = mg.groupby("time")["phitot"].sum()
+snaps = [t_merge]
+while True:
+    want = snaps[-1] + SNAP_DT
+    if want > times[-1]:
+        break
+    t = times[np.argmin(np.abs(times - want))]
+    snaps.append(t)
+    if abs(ph[t] - ph[snaps[-2]]) < SETTLE * ph[t]:
+        break
+
+
+def draw_dome(a, r, **kw):
+    sp = ProtoSpine(location=r["location"], params=P, phitot=r["phitot"], theta=r["theta"],
+                    rm=1.0 / r["hmean"], rp=r["rp"])
+    x, y = sp.profile()
+    return a.plot(x * 1e6 + SHIFT, y * 1e6, **kw)
+
+
+d_ax = [inset_axes(ax[1, 1], width="50%", height="75%", bbox_to_anchor=(0, y0, 1.8, .5),
+                   bbox_transform=ax[1, 1].transAxes, loc=3) for y0 in (.6, 0.0)]
+# top: the last update with two domes, and the saddle where they meet
+a = d_ax[0]
+rows = mg[mg["time"] == two[-1]].sort_values("location")
+for _, r in rows.iterrows():
+    draw_dome(a, r, color="C0")
+xs = rows.iloc[1]["sstart"] * 1e6 + SHIFT
+a.plot([xs, xs], [0, rows["height"].max() * 1e6], "k", linestyle="-.")
+a.set_title(f"t = {two[-1]:.1f} s", fontsize="small")
+# bottom: the merged dome right after the merge, then every 10 s until it settles
+a = d_ax[1]
+cols = matplotlib.colormaps["viridis"](np.linspace(0, 0.9, len(snaps)))
+for t, c in zip(snaps, cols):
+    draw_dome(a, mg[mg["time"] == t].iloc[0], color=c, lw=1.2)
+sm = matplotlib.cm.ScalarMappable(cmap=matplotlib.colors.ListedColormap(cols),
+                                  norm=matplotlib.colors.Normalize(snaps[0], snaps[-1]))
+cax = inset_axes(a, width="4%", height="100%", loc=3, bbox_to_anchor=(1.04, 0, 1, 1),
+                 bbox_transform=a.transAxes, borderpad=0)
+cb = fig.colorbar(sm, cax=cax)
+cb.set_label("t (s)", fontsize="small")
+cb.ax.tick_params(labelsize="small")
+a.set_title(f"merged, every {SNAP_DT:.0f} s", fontsize="small")
+ytop = 1.15 * max(mg[mg["time"].isin(snaps + [two[-1]])]["height"]) * 1e6
+for a in d_ax:
+    a.set_xlim([9.0, 11.0])
+    a.set_xticks(np.arange(9.0, 11.01, 0.5))
+    a.set_ylim([0, ytop])
     a.set_ylabel(r"$\mu m$")
     a.spines[["top", "right"]].set_visible(False)
-    d_ax.append(a)
-xc = mg["location"].mean() * 1e6
-ytop = 1.2 * mg["height"].max() * 1e6
-for a in d_ax:
-    a.set_xlim([xc - 1, xc + 1])
-    a.set_ylim([0, ytop])
-d_ax[0].set_xticks([])
+d_ax[0].set_xticklabels([])
 d_ax[1].set_xlabel(r"x $\mu m$")
+print(f"Panel D: merge after {two[-1]:.2f} s; {len(snaps)} snapshots {snaps[0]:.1f}-{snaps[-1]:.1f} s, "
+      f"phi_tot {ph[snaps[0]]:.0f} -> {ph[snaps[-1]]:.0f}")
 
 # ------------------------------------------------------------------ E: wave speed
 def zero_crossing(df):

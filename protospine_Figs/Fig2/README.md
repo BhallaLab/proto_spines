@@ -28,7 +28,7 @@ Options:
 
 * one landscape job: the sharp branch at about 500 values of φ_tot, about
   8 min;
-* one merge run (panel D), 65 s simulated;
+* one merge run (panel D), 600 s simulated, about 2 min;
 * 61 single-spine simulations, 300 s each: about 65 s on an idle core for a
   spine that grows, a few seconds where no spine forms.
 
@@ -42,7 +42,7 @@ laptop.
 |---|---|---|
 | A, B | Turing vs wave-pinning patterns | `stored/`: output of the paper's `pattern_maker.py` (MOOSE, generic reaction–diffusion systems); not recomputed |
 | C | Schematic | left empty; added when the figure was assembled |
-| D | Two spines merging: the last shape update with two domes (with the saddle between them), and the end of the run | `data/merge_*.csv` |
+| D | Two spines merging. Top: the last shape update with two domes, with the saddle between them. Bottom: the merged dome right after the merge, then every 10 s until φ_tot changes by less than 0.5% in 10 s (about 275 s). Drawn with the midpoint of the two domes at x = 10 µm | `data/merge_*.csv` |
 | E | Wave speed W_s against φ_tot at 0.1, 0.3, 0.5 µM. The zero crossing (the stable dome) is marked | `data/wavespeed_*.csv` |
 | F | Energy of the steady state against concentration: a simulation started from a pre-formed dome (t = 299 s), the landscape minimum (E_min), and W_s = 0 | `data/simpre_*.csv`, `data/landscape_*.csv`, `data/wavespeed_*.csv` |
 | G, H | φ_tot and dome size (2 R_d sin θ) at t = 299 s of a spine started from a critical nucleus, over k_agg × concentration. White: no spine formed | `data/sim_*.csv` |
@@ -56,7 +56,7 @@ The settings are at the top of `make_fig2_data.py`:
 | Concentrations, E | 1000, 3000, 5000 dimers (0.11, 0.32, 0.53 µM) | 0.1, 0.3, 0.5 µM |
 | Concentrations, F | 2000 … 7000 dimers (0.21 … 0.74 µM) | 0.2, 0.3, 0.4, 0.5, 0.7 µM |
 | Simulations, G, H | k_agg −50 … −100 × 1000 … 8000 dimers, at k̂ 120 | k_agg −20 … −80 × 0.1 … 0.8 µM |
-| Panel D | 1.4 µM, spacing 0.8 µm, second spine after 25 s; first-submission model | 0.8 µM, spacing 0.5 µm, second spine after 5 s (`MERGE`; the revised paper's Fig 3 merger). The domes merge at about 26 s |
+| Panel D | 1.4 µM, spacing 0.8 µm, second spine after 25 s; first-submission model | 0.8 µM, spacing 0.5 µm, second spine after 5 s, 600 s run (`MERGE`; the revised paper's Fig 3 merger). The domes merge at about 26 s |
 
 ## How spines start in the simulations
 

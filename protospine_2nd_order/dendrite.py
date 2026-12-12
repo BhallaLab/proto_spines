@@ -235,6 +235,7 @@ class Dendrite:
             for i in range(len(spines) - 1):
                 if spines[i].overlaps(spines[i + 1]):
                     m = ProtoSpine.merge(spines[i], spines[i + 1])
+                    self._gather(m, spines[i], spines[i + 1])
                     if self.verbose:
                         print(f"t={self.be.t:.2f} merge {spines[i].location*1e6:.2f}+"
                               f"{spines[i+1].location*1e6:.2f} -> {m.location*1e6:.2f} um")
@@ -243,6 +244,26 @@ class Dendrite:
                     merged = True
                     break
         return spines
+
+    def _gather(self, m, a, b):
+        """Move the bound dimers of merging domes a, b into the merged dome m.
+
+        m holds a.phitot + b.phitot, but its footprint is narrower than the two
+        old domes together. Without this, the next pass of update_shapes counts
+        only the dimers inside m's footprint, and those left outside (no binding
+        rate there) unbind to the bulk. Membrane and mem_gdp in the union of the
+        three footprints are moved, spread evenly, into m's footprint.
+        """
+        dL, nv = self.be.diffL, self.be.n_vox
+        spans = [s.dome_voxels(dL, nv) for s in (a, b, m)]
+        lo, hi = min(p[0] for p in spans), max(p[1] for p in spans)
+        ma, mb = spans[2]
+        for name in ("membrane", "mem_gdp"):
+            v = self.be.get(name)
+            tot = v[lo:hi + 1].sum()
+            v[lo:hi + 1] = 0.0
+            v[ma:mb + 1] = tot / (mb - ma + 1)
+            self.be.set(name, v)
 
     # -------------------------------------------------------- shape update
     def update_shapes(self):
@@ -271,7 +292,10 @@ class Dendrite:
                 s.location = loc
                 s.optimize(memN, cytc[z].mean())
                 new.append(s)
+            n_before = self.n_merges
             new = self._merge_overlaps(new)
+            if self.n_merges > n_before:              # dimers moved by _gather: recount
+                mem = self._membrane_count()
             fp = [s.dome_voxels(dL, nv) for s in new]
             if fp == footprints:
                 break
