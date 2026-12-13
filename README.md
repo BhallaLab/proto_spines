@@ -21,8 +21,9 @@ cd proto_spines
 pip install numpy scipy pandas matplotlib
 ```
 
-Python 3.10 or later. Fig 1 needs nothing else. The requirements of the other
-figures will be listed when their folders are added.
+Python 3.10 or later. Figs 1–3 need nothing else. Fig 4 needs MOOSE with
+jardesigner (the development build). The requirements of Fig 5 will be listed
+when its folder is added.
 
 ## How the scripts work
 
@@ -53,7 +54,7 @@ scripts.
 | **Fig 1** | Energy landscapes of a membrane bump: sharp and shallow branches, phase diagrams, energy terms, shapes (panels C–J) | `protospine_Figs/Fig1/` | about 10 CPU-hours: about 15 min on 64 cores, 1.5–2 h on an 8-core laptop | [Fig1/README.md](protospine_Figs/Fig1/README.md) |
 | **Fig 2** | Wave pinning vs energy minimisation: wave speed, steady-state energies, spine merging, where spines form over k_agg × concentration (panels D–H; A, B from stored data) | `protospine_Figs/Fig2/` | about 1 CPU-hour: about 10 min on 16 cores | [Fig2/README.md](protospine_Figs/Fig2/README.md) |
 | **Fig 3** | Spine formation, competition and merging: final spine number, N-spine energy minima, kymographs of competing and merging spines, depletion around a spine, minimum spacing (panels A–I) | `protospine_Figs/Fig3/` | about 30 CPU-hours: 30–40 min on 64 cores | [Fig3/README.md](protospine_Figs/Fig3/README.md) |
-| Fig 4 | *to be added* | `protospine_Figs/Fig4/` | | |
+| **Fig 4** | Synaptic signalling model against experiments: glutamate vs release height, calcium, the Camui-α CaMKII signal, Rac1-GTP, activated IRSp53 (panels B–F) | `protospine_Figs/Fig4/` | about 10 s (4 runs in parallel) | [Fig4/README.md](protospine_Figs/Fig4/README.md) |
 | Fig 5 | *to be added* | `protospine_Figs/Fig5/` | | |
 
 ### Fig 1
@@ -101,3 +102,16 @@ python3 plot_fig3.py                    # -> Fig3.png
 Fig 3 uses k̂ 40 with k_agg −60, because its spines start from seeded nuclei,
 which dissolve at Fig 1's k_agg −40 below about 0.6 µM. `Fig3/README.md`
 explains the choice.
+
+### Fig 4
+
+```bash
+cd protospine_Figs/Fig4
+python3 make_fig4_data.py               # about 10 s; needs MOOSE with jardesigner
+python3 plot_fig4.py                    # -> Fig4.png
+```
+
+Fig 4 has no dome or mechanics: it runs the signalling chemistry in MOOSE, in
+one voxel under the glutamate release site. Panel D is a special case (spine
+Ca, the Camui-α reporter, and translocation to the PSD); `Fig4/README.md`
+explains it.
