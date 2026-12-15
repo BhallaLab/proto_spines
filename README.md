@@ -77,6 +77,8 @@ Before re-running simulations:
   read small cached results from `xml_cache/`. After regenerating the simulations, delete
   `xml_cache/`; the next plot run rebuilds it from the new raw data.
 
+The four supplementary movies are made as described in [SUPP_ANIMATIONS.md](SUPP_ANIMATIONS.md).
+
 The full simulation output used for the paper (~470 GB) is not in this repository. It is on
 the lab server in `paper_version_after_review1/physics/` and
 `paper_version_after_review1/chemistry/`; the folder names are listed in section 3.
