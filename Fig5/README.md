@@ -76,6 +76,8 @@ Run in this order:
 
 ### Movies
 
+The supplementary movies 2–4 are made as described in [../SUPP_ANIMATIONS.md](../SUPP_ANIMATIONS.md).
+
 For one run (e.g. kcat 50, trial 0), in `poisson_correlations_simult_100/`:
 `python3 data_extract.py <same arguments as the simulation> --post True`, then
 `python3 read_xyc_anim.py <same arguments> --post True`. This writes `animations/<tag>_part_N.mp4`
