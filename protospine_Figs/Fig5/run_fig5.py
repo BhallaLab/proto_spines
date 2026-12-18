@@ -71,6 +71,27 @@ def main():
                     help="glutamate diffusion constant (um^2/s); 300 = the paper's 1e3 x ECD")
     ap.add_argument("--no-corr", action="store_true",
                     help="uniform input: the 20-30 um zone uncorrelated too (independent Poisson)")
+    ap.add_argument("--corr-q", type=float, default=None,
+                    help="uniform input: correlation q of the 20-30 um zone (default ~0.2; 1 = synchronous)")
+    ap.add_argument("--corr-p", type=float, default=None,
+                    help="uniform input: correlated-with-jitter zone, each synapse joining each "
+                         "reference event with this probability (0 = independent Poisson; "
+                         "replaces --corr-q's bin switching)")
+    ap.add_argument("--jitter", type=float, default=0.0,
+                    help="uniform input with --corr-p: s.d. of each synapse's burst time about "
+                         "the reference event (s)")
+    ap.add_argument("--burst-n", type=int, default=M.BURST_N,
+                    help="pulses per burst (100 Hz); fewer = less glutamate per burst")
+    ap.add_argument("--syn-dx", type=float, default=1.0,
+                    help="uniform input: spacing of the zone's synapses (um), centred in the zone")
+    ap.add_argument("--death-c", choices=("max", "mean"), default="max",
+                    help="ageing domes: c_far of the GTP-core death test (max = driver's; mean over 2 um bands)")
+    ap.add_argument("--death-edge", type=float, default=None,
+                    help="ageing domes: edge energy (kT) of N* in the death test (default --edge)")
+    ap.add_argument("--death-mult", type=float, default=1.0,
+                    help="ageing domes: death when core < max(core-n, death-mult x N*)")
+    ap.add_argument("--camkii", type=float, default=1.0,
+                    help="total CaMKII x this (test only)")
     ap.add_argument("--tiam", type=float,
                     help="total Tiam (mM; the .g file has 2e-3)")
     ap.add_argument("--pp1", type=float, default=1.0,
@@ -105,10 +126,13 @@ def main():
     if a.camk_tau is not None:
         a.pp1, a.camoff = M.CAMK_TAU[int(round(a.camk_tau))]
 
+    M.BURST_N = a.burst_n                                  # read by _bursts at pattern time
     if a.pattern == "main":
         if a.rate_um > 0:
             pulses, info = M.uniform_pattern(a.seed, a.rate_um, a.runtime,
-                                             corr_C=0.0 if a.no_corr else None)
+                                             corr_C=0.0 if a.no_corr else None, corr_q=a.corr_q,
+                                             syn_dx=a.syn_dx, corr_p=a.corr_p,
+                                             jitter=a.jitter)
         else:
             pulses, info = M.main_pattern(a.seed, bfreq=a.bfreq, runtime=a.runtime, mod_T=a.mod_T)
         seed_t = 6.0                                       # settle 1 s + spine_create_delay 5 s
@@ -126,7 +150,14 @@ def main():
                         (f"tiam{a.tiam*1e3:g}_" if a.tiam is not None else "") +
                         (f"glu{a.glu_d:g}_" if a.glu_d != 300.0 else "") +
                         ("nocorr_" if a.no_corr else "") +
+                        (f"q{a.corr_q:g}_" if a.corr_q is not None else "") +
+                        (f"P{a.corr_p:g}j{a.jitter*1e3:g}_" if a.corr_p is not None else "") +
+                        (f"sdx{a.syn_dx:g}_" if a.syn_dx != 1.0 else "") +
+                        (f"bn{a.burst_n}_" if a.burst_n != 4 else "") +
+                        (f"d{a.death_c}e{a.death_edge if a.death_edge is not None else a.edge:g}m{a.death_mult:g}_"
+                         if (a.death_c, a.death_edge, a.death_mult) != ("max", None, 1.0) else "") +
                         (f"pp{a.pp1:g}co{a.camoff:g}_" if (a.pp1, a.camoff) != (1.0, 1.0) else "") +
+                        (f"ck{a.camkii:g}_" if a.camkii != 1.0 else "") +
                         f"seed{a.seed}_dx{a.chem_dx:g}_dt{a.dt:g}_")
     else:
         pulses, info = M.pair_pattern(a.spacing * 1e-6, a.freq, a.nb)
@@ -140,7 +171,8 @@ def main():
         t0 = time.time()
         be = M.JarRD(elec_dx=a.elec_dx * 1e-6, chem_dx=a.chem_dx * 1e-6, chem_dt=a.dt,
                      kcat_tiam=a.kcat, dimer_conc=a.dimer, rac_conc=a.rac,
-                     pp1=a.pp1, camoff=a.camoff, tiam_conc=a.tiam)
+                     pp1=a.pp1, camoff=a.camoff, tiam_conc=a.tiam,
+                     camkii=a.camkii)
         glu = M.GluInput(be, pulses, glu_d=a.glu_d * 1e-12)
         seeds = [] if a.no_seeds else [SpineSeed(seed_t, x) for x in info["seeds"]]
         if a.preload:
@@ -148,7 +180,8 @@ def main():
         d = M.make_dendrite(be, seed=a.seed, seeds=seeds, edge_kT=a.edge, mu0=a.mu0,
                             kagg=a.kagg, khat=a.khat, k71=a.k71, kb=a.kb, threshold=a.threshold,
                             k_hydro=a.khydro, k_release=a.krel, gate_h=a.gate_h, core_n=a.core_n,
-                            core_to=a.core_to, rim_w=a.rim_w * 1e-9)
+                            core_to=a.core_to, rim_w=a.rim_w * 1e-9, death_c=a.death_c,
+                            death_edge=a.death_edge, death_mult=a.death_mult)
         print(f"# built in {time.time() - t0:.1f} s: {be.n_vox} voxels, {len(be.compts)} "
               f"compartments, {len(pulses)} pulses", file=log)
         def save():

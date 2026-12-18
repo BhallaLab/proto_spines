@@ -144,6 +144,115 @@ PRESETS = {
                                                           glu_d=[300.0, 100.0], camk_tau=[96.0, 20.0]),
                              seeds=[0], runtime=240.0, extra=dict(no_seeds=True)),
                     ]),
+    # 18 Dec 2026: Kb <= 1 only (the user: Kb in the hundreds is unreasonable).
+    # (1) A death test separate from nucleation: c_far = the mean over the 2 um
+    # bands beyond the saddle (not the max, which sees the dome's own hotspot
+    # and gives N* ~ 10) with a larger edge energy or a multiple of N*, so that
+    # young domes in low supply die (a selection stage) and lifetime depends
+    # on the supply around a dome; nucleation edge 3.5 or 2.5 (more births,
+    # for spacing 1-2 um). (2) Correlation encoding: zone correlation q 0.2
+    # (default) or 1 (synchronous), x CaMKII total 1 / 0.5 / 0.25 (PP1 x4 for
+    # the lower two: 3x the single-voxel coincidence gain, memory 17-31 s).
+    "screen9": dict(grid=dict(kcat=[100.0], dimer=[2e-3], mu0=[-4.5], edge=[3.5], k71=[0.0],
+                              bfreq=[1.0], rate_um=[0.1], gate_h=[2.0], krel=[0.01],
+                              khydro=[0.06], kb=[1.0]),
+                    runtime=600.0, seeds=[0, 1], filter=False, max_wall=6 * 3600.0,
+                    extra=dict(checkpoint_dt=50.0),
+                    blocks=[
+                        dict(name="A_death_edge", grid=dict(kb=[0.4, 1.0], khydro=[0.04, 0.06, 0.08],
+                                                            edge=[3.5, 2.5], death_edge=[5.0, 7.0]),
+                             extra=dict(death_c="mean")),
+                        dict(name="A0_control", grid=dict(kb=[0.4, 1.0], khydro=[0.04, 0.06, 0.08],
+                                                          edge=[2.5])),
+                        dict(name="D_death_mult", grid=dict(kb=[0.4, 1.0], khydro=[0.06],
+                                                            death_mult=[3.0, 10.0]),
+                             extra=dict(death_c="mean")),
+                        dict(name="B_ck1", grid=dict(corr_q=[0.2, 1.0])),
+                        dict(name="B_ck0.5", grid=dict(corr_q=[0.2, 1.0], camkii=[0.5], pp1=[4.0])),
+                        dict(name="B_ck0.25", grid=dict(corr_q=[0.2, 1.0], camkii=[0.25], pp1=[4.0])),
+                        dict(name="B_nocorr", grid=dict(camkii=[1.0, 0.25], pp1=[4.0]),
+                             extra=dict(no_corr=True)),
+                        dict(name="C_death_ck", grid=dict(khydro=[0.04, 0.06], camkii=[0.5], pp1=[4.0],
+                                                          death_edge=[7.0]),
+                             extra=dict(death_c="mean")),
+                        # chem only (no domes): the same correlation x CaMKII grid
+                        dict(name="F_chem_ck1", grid=dict(edge=[30.0], khydro=[0.0], corr_q=[0.2, 1.0]),
+                             seeds=[0], runtime=240.0, extra=dict(no_seeds=True)),
+                        dict(name="F_chem_ck", grid=dict(edge=[30.0], khydro=[0.0], corr_q=[0.2, 1.0],
+                                                         camkii=[0.5, 0.25], pp1=[4.0]),
+                             seeds=[0], runtime=240.0, extra=dict(no_seeds=True)),
+                    ]),
+    # 18 Dec 2026, overnight: the transient regime. Half the input rate (0.05
+    # bursts/s per synapse and per um of background), CaMKII x0.25 with a 20 s
+    # turn-off, so active IRSp53 swings (0.12-0.6 uM chem-only) instead of
+    # sitting at the Rac ceiling; the zone either synchronous (corr_q 1: all 10
+    # synapses burst together) or independent Poisson (no_corr). Chem-only, the
+    # synchronous zone spent 27% of the time above 1.5x the background median
+    # of active IRSp53, the Poisson zone 0%. Domes: edge 2.5 (spacing 1-2 um,
+    # size < 2000 in screen9), Kb <= 1, the driver's death test.
+    "screen10": dict(grid=dict(kcat=[100.0], dimer=[2e-3], mu0=[-4.5], edge=[2.5], k71=[0.0],
+                               bfreq=[1.0], rate_um=[0.05], gate_h=[2.0], krel=[0.01],
+                               khydro=[0.06], kb=[1.0], camkii=[0.25], camk_tau=[20.0]),
+                     runtime=900.0, seeds=[0, 1, 2], filter=False, max_wall=10 * 3600.0,
+                     extra=dict(checkpoint_dt=50.0),
+                     blocks=[
+                         # E first, so the long runs start in the first wave
+                         dict(name="E_long", grid=dict(corr_q=[1.0]), seeds=[10, 11], runtime=1800.0,
+                              max_wall=16 * 3600.0),
+                         dict(name="E_long_nc", grid=dict(), seeds=[10, 11], runtime=1800.0,
+                              max_wall=16 * 3600.0, extra=dict(no_corr=True)),
+                         dict(name="A_sync", grid=dict(corr_q=[1.0], kb=[0.4, 1.0], khydro=[0.04, 0.06]),
+                              seeds=[0, 1, 2, 3]),
+                         dict(name="A_pois", grid=dict(kb=[0.4, 1.0], khydro=[0.04, 0.06]),
+                              seeds=[0, 1, 2, 3], extra=dict(no_corr=True)),
+                         dict(name="A_sync_ck1", grid=dict(corr_q=[1.0], kb=[0.4, 1.0], khydro=[0.04, 0.06],
+                                                           camkii=[1.0], camk_tau=[96.0]), seeds=[0, 1, 2, 3]),
+                         dict(name="A_pois_ck1", grid=dict(kb=[0.4, 1.0], khydro=[0.04, 0.06],
+                                                           camkii=[1.0], camk_tau=[96.0]),
+                              seeds=[0, 1, 2, 3], extra=dict(no_corr=True)),
+                         dict(name="B_rac_sync", grid=dict(corr_q=[1.0], rac=[3e-3, 4e-3])),
+                         dict(name="B_rac_pois", grid=dict(rac=[3e-3, 4e-3]), extra=dict(no_corr=True)),
+                         dict(name="C_rate_sync", grid=dict(corr_q=[1.0], rate_um=[0.025, 0.1])),
+                         dict(name="C_rate_pois", grid=dict(rate_um=[0.025, 0.1]), extra=dict(no_corr=True)),
+                         dict(name="D_bn2_sync", grid=dict(corr_q=[1.0], burst_n=[2])),
+                         dict(name="D_bn2_pois", grid=dict(burst_n=[2]), extra=dict(no_corr=True)),
+                         dict(name="D_bn2_sync_ck1", grid=dict(corr_q=[1.0], burst_n=[2], camkii=[1.0],
+                                                               camk_tau=[96.0])),
+                         dict(name="D_bn2_pois_ck1", grid=dict(burst_n=[2], camkii=[1.0], camk_tau=[96.0]),
+                              extra=dict(no_corr=True)),
+                         # F: chem only (no domes)
+                         dict(name="F_chem_sync", grid=dict(corr_q=[1.0], edge=[30.0], khydro=[0.0]),
+                              seeds=[0], runtime=600.0, extra=dict(no_seeds=True)),
+                         dict(name="F_chem_pois", grid=dict(edge=[30.0], khydro=[0.0]),
+                              seeds=[0], runtime=600.0, extra=dict(no_seeds=True, no_corr=True)),
+                         dict(name="F_chem_sync_ck1", grid=dict(corr_q=[1.0], edge=[30.0], khydro=[0.0],
+                                                                camkii=[1.0], camk_tau=[96.0]),
+                              seeds=[0], runtime=600.0, extra=dict(no_seeds=True)),
+                         dict(name="F_chem_pois_ck1", grid=dict(edge=[30.0], khydro=[0.0], camkii=[1.0],
+                                                                camk_tau=[96.0]),
+                              seeds=[0], runtime=600.0, extra=dict(no_seeds=True, no_corr=True)),
+                     ]),
+    # screen11: correlated-with-jitter zone (--corr-p participation, --jitter
+    # s.d. in s) vs independent Poisson (corr_p 0), same per-synapse rate
+    "screen11": dict(grid=dict(kcat=[100.0], dimer=[2e-3], mu0=[-4.5], edge=[2.5], k71=[0.0],
+                               bfreq=[1.0], rate_um=[0.05], gate_h=[2.0], krel=[0.01],
+                               khydro=[0.04], kb=[0.4, 1.0], camkii=[0.25], camk_tau=[20.0]),
+                     runtime=900.0, seeds=[0, 1, 2], filter=False, max_wall=10 * 3600.0,
+                     extra=dict(checkpoint_dt=50.0),
+                     blocks=[
+                         dict(name="E_long", grid=dict(corr_p=[0.0, 0.7], jitter=[0.1], kb=[0.4]),
+                              seeds=[10, 11], runtime=1800.0, max_wall=16 * 3600.0),
+                         dict(name="A_jit", grid=dict(corr_p=[0.45, 0.7], jitter=[0.03, 0.1]),
+                              seeds=[0, 1, 2, 3]),
+                         dict(name="A_pois", grid=dict(corr_p=[0.0]), seeds=[0, 1, 2, 3]),
+                         dict(name="A_kh06", grid=dict(corr_p=[0.0, 0.7], jitter=[0.1], khydro=[0.06])),
+                         dict(name="B_j300", grid=dict(corr_p=[0.45, 0.7], jitter=[0.3])),
+                         dict(name="C_sync", grid=dict(corr_p=[1.0], jitter=[0.0], kb=[0.4])),
+                         dict(name="D_bn2", grid=dict(corr_p=[0.0, 0.45, 0.7], jitter=[0.1], burst_n=[2])),
+                         dict(name="F_chem", grid=dict(corr_p=[0.0, 0.45, 0.7], jitter=[0.1], edge=[30.0],
+                                                       khydro=[0.0], kb=[1.0]),
+                              seeds=[0], runtime=600.0, extra=dict(no_seeds=True)),
+                     ]),
 }
 FIXED = dict(chem_dx=0.2, dt=1e-3)
 # Activated bulk (mM) expected per mM of IRSp53_dimer, for the screen2 filter.

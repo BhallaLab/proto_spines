@@ -258,3 +258,121 @@ D 300, 600 s.
   G  rim release 20 nm, krel 0.025: Kb 4, 10 x khydro 0.04, 0.06 x kcat 200 (8)
   I  no correlation: Kb 4, 10 x khydro 0.06 x kcat 200 (4)
   F  chem only (240 s): glu D 300, 100 x CaMKII 96, 20 s (4)
+
+## Screen9: death test, correlation encoding (18 Dec 2026)
+
+Findings that led to it (local analyses):
+- Nucleation is confined to hotspots by the barrier: the free bulk sits at
+  ~2 c0 (0.032 uM; c0 = 0.0157 uM, where a flat patch neither grows nor
+  shrinks), where dG* = pi eps^2 / ln(c/c0) ~ 59 kT; nuclei form where the
+  supply is ~0.25 uM (~14 kT). No births at all where c < 0.045 uM.
+- A dying dome's hotspot peaks at 4.4x the median at death, ~0.8 um wide,
+  and is gone in < 1 s (successors form at ~0.6 s).
+- The driver's death test takes c_far as the *max* within 2 um of the
+  saddle, which sees the dome's own hotspot, so N* ~ 12 at death: death is
+  the GTP core running out (a clock). Replaying recorded trajectories with
+  c_far = the mean of the bands and edge 7 kills 44% of young domes and
+  widens survivors' lifetimes (CV 0.14 -> 0.33).
+- Single voxel: coincidence gain (paired vs single bursts, same count) of
+  active IRSp53 +3.7% (.g), +9% (CaMKII x0.5, PP1 x4), +15% (CaMKII x0.25,
+  PP1 x4); memory 77 / 31 / 17 s; mean 0.62 / 0.53 / 0.44 uM. In the
+  dendrite at the default zone correlation (q ~ 0.2) the zone and background
+  differ by < 1% at any of these: the input carries little correlation.
+
+New run options: `--death-c {max,mean}`, `--death-edge` (kT), `--death-mult`
+(GTP-core death test only; nucleation keeps `--edge` and the max),
+`--corr-q` (zone correlation q; 1 = synchronous), `--camkii` (total CaMKII x).
+
+Screen9 (94 jobs, `python3 make_screen.py --name screen9`). Kb <= 1 only.
+Base: Kb 1, khydro 0.06, krel 0.01, gate_h 2, kcat 100, edge 3.5, 0.1
+/s/um, 600 s, 2 seeds.
+  A   death mean x death edge 5, 7 x nucleation edge 3.5, 2.5 x Kb 0.4, 1
+      x khydro 0.04, 0.06, 0.08 (48)
+  A0  control (driver's death test), edge 2.5 x Kb 0.4, 1 x khydro (12)
+  D   death mean x death_mult 3, 10 (edge 3.5) x Kb 0.4, 1 (8)
+  B   q 0.2, 1 x CaMKII 1 (PP1 1), 0.5, 0.25 (PP1 4) (12); no-corr x CaMKII
+      1, 0.25 (PP1 4) (4)
+  C   death mean, edge 7, CaMKII 0.5, PP1 4 x khydro 0.04, 0.06 (4)
+  F   chem only 240 s: q 0.2, 1 x CaMKII 1, 0.5, 0.25 (6)
+A 20 s local test at Kb 1, khydro 0.06: edge 2.5 with death mean e7 had 29
+domes (0.58 /um) of ~1500 dimers; edge 3.5 had 14 of ~3000.
+
+## Screen10: transient regime, synchronous vs Poisson zone (18 Dec 2026)
+
+Local chem-only diagnostics (scratch, 18 Dec):
+- Glutamate from synapses 1 um apart overlaps strongly at the receptors
+  (NMDA drive 0.52 of a synapse's own at 1 um; 10 synchronous synapses 1 um
+  apart give a central one 3.3x its own). Ca is supralinear for synchronous
+  input (peaks 6-8x, same mean: overlap plus depolarization relieving the Mg
+  block). A synchronous event raises Ca along the whole (electrically compact)
+  dendrite for ~1 s.
+- Downstream compression: slopes Ca->CaMKII ~1 (supralinear at low Ca),
+  CaMKII->Tiam 0.5-0.9, Tiam->Rac-GTP 0.3-0.6 (Rac ~75% activated: the main
+  ceiling), Rac-GTP->active IRSp53 0.7-0.8.
+- At 0.1 bursts/s and CaMKII .g, active IRSp53 sits at the Rac ceiling
+  (~0.6-0.68 uM) and synchronous input differs from staggered by 5-11%. At 0.05
+  /s with CaMKII x0.25 and a 20 s turn-off it swings 0.12-0.6 uM; the
+  synchronous zone spent 27% of the time above 1.5x the background median,
+  the Poisson zone 0% (seed with matched burst counts).
+- Single voxel: total glutamate per burst is what matters (1 pulse = 2000
+  molecules, 2 pulses = 4000); halving it, or more Rac, raises the coincidence
+  gain (glu/2 + CaMKII x0.5 + Rac 4 uM: +28.5% at 0.58 uM, vs +3.7% now).
+
+New run options: `--burst-n` (pulses per burst), `--syn-dx` (zone synapse
+spacing, um).
+
+Screen10 (108 jobs, `python3 make_screen.py --name screen10`). Base: edge 2.5,
+Kb 1, khydro 0.06, krel 0.01, gate_h 2, kcat 100, driver's death test, 0.05
+bursts/s per synapse and per um of background, CaMKII x0.25 with --camk-tau
+20, 900 s. Zone synchronous (--corr-q 1) or independent Poisson (--no-corr).
+  E  long, 1800 s: sync / Poisson x seeds 10, 11 (4)
+  A  sync / Poisson x CaMKII (x0.25 tau 20; x1 tau 96) x Kb 0.4, 1 x khydro
+     0.04, 0.06 x 4 seeds (64)
+  B  Rac 3, 4 uM x sync / Poisson x 3 seeds (12)
+  C  rate 0.025, 0.1 x sync / Poisson x 3 seeds (12)
+  D  2 pulses per burst x sync / Poisson x CaMKII (x0.25 tau 20; x1 tau 96) (12)
+  F  chem only, 600 s: sync / Poisson x the two CaMKII settings (4)
+Pack the results with `bash pack_screen10.bat` from the repo root: tables,
+logs, events, pulses, and a slim copy of each run's free active IRSp53 field
+(every 1 s, float32).
+
+## Screen11: correlated-with-jitter input (18 Dec 2026)
+
+Screen10's synchronous zone is too tight a model of correlated input. Here each
+of the zone's 10 synapses (fixed points 1 um apart, 20.5-29.5 um) joins each
+reference event (Poisson at the per-synapse rate) with probability P
+(participation), shifted by Gaussian jitter of s.d. sigma, and adds
+independent Poisson bursts at (1 - P) x the rate, so every synapse bursts at
+the same mean rate whatever P and sigma are. P 0 is independent Poisson (the
+control); P 1 with sigma 0 is synchronous. New run options: `--corr-p` (P) and
+`--jitter` (sigma, s); `uniform_pattern(corr_p=, jitter=)` in fig5_model.py.
+Pairwise correlation of the synapses' trains (100 ms bins): P 0.45 0.20 / 0.13
+/ 0.06 / 0.02 at sigma 0 / 30 / 100 / 300 ms; P 0.7 0.49 / - / 0.13 / 0.05.
+
+Local chem-only test (scratch, 200 s, 0.05 bursts/s, CaMKII x0.25 tau 20 s;
+zone / background, seed 0):
+
+                        Poisson   P 0.45, sigma 0/30/100/300 ms   P 0.7, same
+  CaMKII mean           1.14      1.48 / 1.57 / 1.53 / 1.48       1.75 / 1.71 / 1.66 / 1.56
+  active IRSp53 mean    1.08      1.18 / 1.20 / 1.20 / 1.18       1.20 / 1.17 / 1.17 / 1.15
+  IRSp53 time > 1.5x    2%        17 / 19 / 18 / 17%              32 / 29 / 28 / 25%
+
+Jitter up to 300 ms costs little (CaMKII integrates over the burst window,
+though zone Ca peaks fall from ~22x to ~3x); participation matters more. Most
+of the signal is in excursions above threshold rather than in the mean. The
+dendrite-wide Ca rise 0.3-1 s after a reference event remains: 3.2x at P 0.7
+sigma 0, ~2.6x at 30-100 ms, ~1.9x at 300 ms. plot_kymo_digest.py now marks
+an event wherever >= 5 zone synapses start a burst within 0.5 s.
+
+Screen11 (92 jobs, `python3 make_screen.py --name screen11`). Base: edge 2.5,
+khydro 0.04, krel 0.01, gate_h 2, kcat 100, driver's death test, 0.05 bursts/s
+per synapse and per um of background, CaMKII x0.25 with --camk-tau 20, 900 s,
+Kb 0.4 and 1.
+  E  long, 1800 s, Kb 0.4: P 0 / P 0.7 sigma 100 ms x seeds 10, 11 (4)
+  A  P 0.45, 0.7 x sigma 30, 100 ms x Kb x 4 seeds (32); Poisson x Kb x 4 seeds (8)
+     khydro 0.06: P 0 / P 0.7 sigma 100 ms x Kb x 3 seeds (12)
+  B  sigma 300 ms: P 0.45, 0.7 x Kb x 3 seeds (12)
+  C  synchronous reference (P 1, sigma 0), Kb 0.4 x 3 seeds (3)
+  D  2 pulses per burst: P 0, 0.45, 0.7 (sigma 100 ms) x Kb x 3 seeds (18)
+  F  chem only, 600 s, Kb 1: P 0, 0.45, 0.7 (sigma 100 ms) (3)
+Pack the results with `bash pack_screen11.bat` from the repo root (as screen10).

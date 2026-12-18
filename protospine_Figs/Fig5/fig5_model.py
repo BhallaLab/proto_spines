@@ -123,7 +123,7 @@ class JarRD:
 
     def __init__(self, elec_dx=ELEC_DX, chem_dx=CHEM_DX, chem_dt=CHEM_DT,
                  cyt_conc=CYT_CONC, dimer_conc=DIMER_CONC, kcat_tiam=None, nmda_scale=1.0,
-                 rac_conc=RAC_CONC, pp1=1.0, camoff=1.0, tiam_conc=None):
+                 rac_conc=RAC_CONC, pp1=1.0, camoff=1.0, tiam_conc=None, camkii=1.0):
         import moose
         import jardesigner.jardesigner as jd
         self.moose = moose
@@ -145,6 +145,8 @@ class JarRD:
         moose.element(lib + "IRSp53_dimer").concInit = dimer_conc
         if rac_conc is not None:
             moose.element(lib + "Rac_GDP").concInit = rac_conc
+        if camkii != 1.0:                         # total CaMKII (all basal at t = 0) x camkii
+            moose.element(lib + "CaMKII_gr/CaMKII").concInit *= camkii
         if tiam_conc is not None:                 # total Tiam (mM), all inactive at t = 0
             moose.element(lib + "Tiam_inact").concInit = tiam_conc
         for name in CAMK_PP1_ENZ:                 # faster CaMKII dephosphorylation
@@ -283,7 +285,7 @@ def _poisson(rng, rate, T):
     return t[t < T]
 
 
-def _corr_trains(rng, rate, T, dt, C, n_syn, start_um, n_keep, cv_tol=0.1):
+def _corr_trains(rng, rate, T, dt, C, n_syn, start_um, n_keep, cv_tol=0.1, syn_dx=1.0):
     """poisson_time.find_till_CV / neiburCorr: n_syn synapses, 1 um apart from
     start_um, each a Poisson train at rate/n_syn whose bins are switched to a
     shared reference train with probability sqrt(q), q = C/(p - p^2); then
@@ -303,7 +305,7 @@ def _corr_trains(rng, rate, T, dt, C, n_syn, start_um, n_keep, cv_tol=0.1):
             b[sw] = ref[sw]
             ft = np.flatnonzero(b) * dt
             times.append(ft)
-            locs.append(rng.uniform(start_um + s, start_um + s + 1, len(ft)) * 1e-6)
+            locs.append(rng.uniform(start_um + s * syn_dx, start_um + (s + 1) * syn_dx, len(ft)) * 1e-6)
         times, locs = np.concatenate(times), np.concatenate(locs)
         if len(times) > n_keep:
             drop = rng.choice(len(times), len(times) - n_keep, replace=False)
@@ -381,13 +383,34 @@ def main_pattern(seed, bfreq=1.0, runtime=200.0, n_stim=10, zone_start=25e-6, sp
     return pulses, info
 
 
+def _jitter_trains(rng, rate_syn, T, P, sigma, n_syn, start_um, syn_dx=1.0):
+    """Correlated-with-jitter trains (uniform_pattern corr_p): reference events
+    Poisson at rate_syn; synapse s (a point at start_um + (s + 0.5) syn_dx)
+    joins each with probability P, shifted by N(0, sigma), plus independent
+    Poisson bursts at (1 - P) rate_syn. Bursts outside (0.5 s, T) dropped."""
+    ev = _poisson(rng, rate_syn, T) if P > 0 else np.zeros(0)
+    times, locs = [], []
+    for s in range(n_syn):
+        j = ev[rng.random(len(ev)) < P]
+        if sigma > 0:
+            j = j + rng.normal(0.0, sigma, len(j))
+        ind = _poisson(rng, (1.0 - P) * rate_syn, T) if P < 1 else np.zeros(0)
+        tt = np.sort(np.r_[j, ind])
+        tt = tt[(tt > 0.5) & (tt < T)]
+        times.append(tt)
+        locs.append(np.full(len(tt), (start_um + (s + 0.5) * syn_dx) * 1e-6))
+    times, locs = np.concatenate(times), np.concatenate(locs)
+    o = np.argsort(times, kind="stable")
+    return times[o], locs[o]
+
+
 UNI_ZONE = (20e-6, 30e-6)   # m, correlated zone of uniform_pattern (centred)
 UNI_SEEDS = (10e-6, 40e-6)  # m, the two seeded nuclei (as main_pattern)
 UNI_ANALYSIS = (5e-6, 45e-6)  # m, analysed stretch (5 um from each sealed end left out)
 
 
 def uniform_pattern(seed, rate_um=0.1, runtime=200.0, zone=UNI_ZONE, n_stim=10, corr_C=None,
-                    length=LENGTH):
+                    length=LENGTH, corr_q=None, syn_dx=1.0, corr_p=None, jitter=0.0):
     """Input along the whole dendrite at the same rate per um (bursts per s per
     um), correlated in a 10 um zone and uncorrelated elsewhere:
       zone        n_stim synapses 1 um apart over `zone`, each a Poisson train
@@ -406,15 +429,32 @@ def uniform_pattern(seed, rate_um=0.1, runtime=200.0, zone=UNI_ZONE, n_stim=10, 
     number of bursts, so both get the same rate per um and differ only in
     correlation. The ends are sealed (zero flux), so no stretch is left silent;
     leave UNI_ANALYSIS's 5 um at each end out of the analysis.
+    corr_p (participation P, 0-1) replaces the bin-switching scheme with
+    correlated-with-jitter input: reference events are Poisson at the
+    per-synapse rate; each synapse joins each event with probability P, its
+    burst shifted by Gaussian jitter (s.d. `jitter` s), and adds independent
+    Poisson bursts at (1 - P) x the per-synapse rate, so every synapse bursts
+    at the same mean rate whatever P and jitter are. Synapses are fixed points
+    syn_dx apart (slot centres). corr_p 0: independent Poisson trains.
     Returns (pulses, info) as main_pattern."""
     rng = np.random.default_rng(seed)
     T = runtime - 5.0
     z0, z1 = zone
     zrate = rate_um * (z1 - z0) * 1e6
+    if corr_q is not None:                     # q set directly (0.2 = the default C; 1 = synchronous)
+        p = zrate / n_stim * 1e-3
+        corr_C = corr_q * (p - p * p)
     if corr_C is None:
         corr_C = 2e-5 * zrate
-    st_t, st_x = _corr_trains(rng, zrate, T, 1e-3, corr_C, n_stim, z0 * 1e6, n_keep=10 ** 9,
-                              cv_tol=None)
+    # syn_dx (um) < 1: the n_stim synapses packed syn_dx apart, centred in the
+    # zone, at the same total rate (so a higher rate per um there); the rest
+    # of the zone gets no input
+    zs = (z0 + z1) / 2 * 1e6 - n_stim * syn_dx / 2
+    if corr_p is not None:
+        st_t, st_x = _jitter_trains(rng, zrate / n_stim, T, corr_p, jitter, n_stim, zs, syn_dx)
+    else:
+        st_t, st_x = _corr_trains(rng, zrate, T, 1e-3, corr_C, n_stim, zs, n_keep=10 ** 9,
+                                  cv_tol=None, syn_dx=syn_dx)
     lbg = length - (z1 - z0)
     bg_t = _poisson(rng, rate_um * lbg * 1e6, T)
     u = rng.uniform(0.0, lbg, len(bg_t))
@@ -465,7 +505,7 @@ def preload_seeds(density, n=PRELOAD_N, span=PRELOAD_SPAN, t=0.0):
 def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0=MU0_KCAL,
                   threshold=THRESHOLD, field_dt=FIELD_DT, edge_kT=EDGE_KT, k71=0.0, kb=KB,
                   k_hydro=0.0, k_release=0.0, gate_h=0.0, core_n=CORE_N, core_to="inactive",
-                  rim_w=0.0):
+                  rim_w=0.0, death_c="max", death_edge=None, death_mult=1.0):
     """The protospine_2nd_order driver on backend be. k71 (1/s) is the turnover
     of bound IRSp53 (Turnover option 7.1: membrane -> inactive + Rac_GDP).
 
@@ -481,7 +521,16 @@ def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0
                   mostly of the GDP form recruits weakly
       death       any dome, flat or curved, whose GTP core (membrane) is
                   smaller than max(core_n, N*(c_far)) is dissolved (reason
-                  'aged' in dissolution_log)
+                  'aged' in dissolution_log). Death test options (17 Dec
+                  2026), for the GTP-core test only; nucleation and the
+                  driver's flat-patch test keep edge_kT and the max:
+                    death_c     'max': c_far = the highest bulk concentration
+                                within 2 um beyond the saddle (the driver's;
+                                it picks up the dome's own hotspot, so N* ~ 10);
+                                'mean': the mean over the same two 2 um bands
+                    death_edge  edge energy (kT) of N* in the test (None:
+                                edge_kT)
+                    death_mult  need = max(core_n, death_mult * N*)
       release     with ageing, core_to 'inactive' (default since 16 Dec 2026): a dissolved
                   dome, aged or not, returns all its dimers, core and rim, to
                   IRSp53_dimer + Rac_GDP (the Rac hydrolyses as the dome comes
@@ -597,8 +646,8 @@ def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0
             out = []
             for s in keep:
                 core, rim = self._gdp_fraction(s, m, g)
-                c_far = self._c_far(s, cytc)
-                n_star = float(self.nucm.critical(c_far)[0])
+                c_far = self._c_death(s, cytc)
+                n_star = death_mult * float(np.nan_to_num(nucm_death.critical(c_far)[0], posinf=1e12))
                 need = max(core_n, n_star)
                 if core >= need:
                     out.append(s)
@@ -609,6 +658,16 @@ def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0
                                                  n_star=n_star, reason="aged", core=core, rim=rim))
                 m, g = self.be.get("membrane"), self.be.get("mem_gdp")
             return out
+
+        def _c_death(self, s, cytc):
+            """c_far of the GTP-core death test: the driver's max, or the mean
+            over the 2 um bands beyond the saddle (death_c 'mean')."""
+            if death_c == "max":
+                return self._c_far(s, cytc)
+            x, far = self.be.x, self.nucleation.far_distance
+            side = ((x >= s.saddle_start - far) & (x < s.saddle_start)) | \
+                   ((x > s.saddle_end) & (x <= s.saddle_end + far))
+            return float(cytc[side].mean()) if side.any() else float(cytc.mean())
 
         def _dissolve(self, s):
             """core_to 'inactive': core and rim -> IRSp53_dimer + Rac_GDP.
@@ -679,6 +738,9 @@ def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0
 
     P = PAPER_PARAMS["v2"].with_(khat_kT=khat, k_agg=kagg, mu0_kcal=mu0)
     nuc = Nucleation(stochastic=stochastic, rng_seed=seed, edge_kT=edge_kT)
+    from protospine_2nd_order.nucleation import NucleationModel
+    nucm_death = NucleationModel(P, Nucleation(edge_kT=edge_kT if death_edge is None else death_edge),
+                                 kb, dend_dia=be.dia)
     return Dendrite5(be, P, Kb=kb, threshold=threshold, shape_dt=SHAPE_DT, record_dt=RECORD_DT,
                      seeds=seeds, nucleation=nuc,
                      turnover=Turnover(k71=k71, k_hydro=k_hydro, k_release=k_release,
