@@ -55,7 +55,7 @@ def panel(ax, tr, d, t0, t1, ms, zone, title, events=()):
         ax.axvline(zx, color=INK2, lw=0.8, ls=(0, (4, 3)))
     ev = [e for e in events if t0 <= e <= t1]
     if ev:
-        ax.hlines(ev, zone[0], zone[1], color=EVENT, lw=2.0, zorder=2.5, label="synchronous event")
+        ax.hlines(ev, zone[0], zone[1], color=EVENT, lw=2.0, zorder=2.5, label="correlated event (>= 5 synapses in 0.5 s)")
     real = d[(d.life >= MIN_LIFE)]
     b = real[(real.birth >= t0) & (real.birth <= t1)]
     ax.scatter(b.x_birth, b.birth, s=ms, marker="o", facecolor="none", edgecolor=BIRTH, lw=1.2,
@@ -117,13 +117,14 @@ def main():
                 i = k
             else:
                 i += 1
-    fig, ax = plt.subplots(figsize=(15, 6.5))
+    fig, ax = plt.subplots(figsize=(15, 7.5))             # image 2:1 (2250 x 1125 px)
     im = panel(ax, tr, d, *a.zoom, 34, zone, "", events)
+    fig.subplots_adjust(left=0.06, right=0.99, top=0.89, bottom=0.15)
     cb = fig.colorbar(im, ax=ax, shrink=0.8, pad=0.015)
     cb.set_label("dimers in the dome", color=INK)
     cb.outline.set_edgecolor(INK2)
     h, l = ax.get_legend_handles_labels()
-    ax.legend(h, l, loc="upper left", bbox_to_anchor=(0, -0.12), ncol=4, frameon=False)
+    ax.legend(h, l, loc="upper left", bbox_to_anchor=(0, -0.09), ncol=4, frameon=False)
     real = d[d.life >= MIN_LIFE]
     late = real[(real.birth > 60) & (real.end == "aged")]
     fig.suptitle(f"{run}\nreal domes (life ≥ {MIN_LIFE:g} s): {len(real)}; died of age "
@@ -133,7 +134,7 @@ def main():
                  f"\nDashed lines: correlated input zone", fontsize=8.5, color=INK2, x=0.06, ha="left")
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(__file__)), "figs",
                                 "kymo_" + "_".join(a.match) + ".png")
-    fig.savefig(out, dpi=150, bbox_inches="tight")
+    fig.savefig(out, dpi=150)                              # no tight bbox: keep 2:1
     print(out)
 
 

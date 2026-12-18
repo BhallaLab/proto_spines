@@ -27,7 +27,7 @@ Against Fig 3 (same driver, no chemistry):
 | | Fig 3 | Fig 5 |
 |---|---|---|
 | Active IRSp53 | fixed bulk, 0.1-1 uM, all active from t = 0 | made by the chemistry: glutamate -> NMDA Ca -> CaMKII -> Tiam -> Rac_GTP, which binds IRSp53_dimer into the active complex (`cytosol`); 2 uM dimer in all, active bulk ~0.02-0.06 uM |
-| Its diffusion / lifetime | 0.4 um^2/s, never inactivates | ~0.75 um^2/s, inactivates at 4 /s |
+| Its diffusion / lifetime | 0.4 um^2/s, never inactivates | 0.41 um^2/s (Fig 4 molecular-weight rule, 60 kDa), inactivates at 4 /s |
 | Nucleation | placed seeds only, edge 5.75 kT | stochastic along the dendrite, edge 3.5 kT, plus 2 seeds |
 | Membrane (un)binding rate Kb | 40 /s | 400 /s (equilibria unchanged; nucleation 10x faster) |
 | Dome turnover | none: a dome is a permanent sink | ageing domes (below) |
@@ -376,3 +376,26 @@ Kb 0.4 and 1.
   D  2 pulses per burst: P 0, 0.45, 0.7 (sigma 100 ms) x Kb x 3 seeds (18)
   F  chem only, 600 s, Kb 1: P 0, 0.45, 0.7 (sigma 100 ms) (3)
 Pack the results with `bash pack_screen11.bat` from the repo root (as screen10).
+
+## Screen11 results and screen12 (18 Dec 2026)
+
+Screen11 (4 pulses per burst): jittered correlation (P 0.45-0.7, 30-300 ms)
+raises zone births 1.13-1.26x but occupancy only 1.03-1.10x (Poisson
+1.03-1.05): zone domes are smaller and shorter-lived. With 2 pulses per burst
+zone occupancy is 1.43-1.58x (Poisson 1.12), births 1.4-1.8x, lifetimes
+unchanged, zone domes larger; but background spacing is 2.3-2.4 um.
+Lifetimes: median 77-93 s, 10-90% ~50-120 s, CV 0.25-0.33 throughout. Births
+come in dendrite-wide generations even under Poisson input (shared pool plus
+a common ageing clock). The 1800 s runs are stationary after ~100 s (no drift
+in spacing, size or lifetime) and show no build-up of the zone effect; at 4
+pulses one 400 s window cannot tell correlated from Poisson. Wall time of a
+900 s run: 2.1 h (2 pulses), 2.3 h (4 pulses) with 92 jobs on 128 cores.
+
+Screen12 (320 jobs, `python3 make_screen.py --name screen12`), for Fig 5
+panels B (Poisson input, C vs NC lifetimes) and G-I (lifetime, density, area,
+C vs NC, over Tiam kcat). All 900 s; Kb 0.4, khydro 0.04, krel 0.01, gate_h
+2, CaMKII x0.25 with --camk-tau 20, 0.05 bursts/s per synapse and per um.
+  burst_n 1, 2 x edge 2.0, 2.25 x kcat 20, 50, 100, 200
+  x zone correlated (P 0.7, jitter 100 ms) or Poisson (P 0) x seeds 0-9
+Expected ~7-7.5 h on 128 cores (3 waves); --max-wall 5 h. Pack with
+`bash pack_screen12.bat` from the repo root.

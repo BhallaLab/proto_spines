@@ -253,6 +253,19 @@ PRESETS = {
                                                        khydro=[0.0], kb=[1.0]),
                               seeds=[0], runtime=600.0, extra=dict(no_seeds=True)),
                      ]),
+    # screen12: 1 or 2 pulses per burst x easier nucleation (edge 2.0, 2.25) x
+    # Tiam kcat 20-200, correlated-with-jitter zone vs Poisson, 10 seeds;
+    # for Fig 5 panels B (Poisson, C vs NC) and G-I (C vs NC over kcat)
+    "screen12": dict(grid=dict(kcat=[20.0, 50.0, 100.0, 200.0], dimer=[2e-3], mu0=[-4.5],
+                               edge=[2.0, 2.25], k71=[0.0], bfreq=[1.0], rate_um=[0.05],
+                               gate_h=[2.0], krel=[0.01], khydro=[0.04], kb=[0.4], camkii=[0.25],
+                               camk_tau=[20.0], burst_n=[1, 2]),
+                     runtime=900.0, seeds=list(range(10)), filter=False, max_wall=5 * 3600.0,
+                     extra=dict(checkpoint_dt=50.0),
+                     blocks=[
+                         dict(name="corr", grid=dict(corr_p=[0.7], jitter=[0.1])),
+                         dict(name="pois", grid=dict(corr_p=[0.0])),
+                     ]),
 }
 FIXED = dict(chem_dx=0.2, dt=1e-3)
 # Activated bulk (mM) expected per mM of IRSp53_dimer, for the screen2 filter.

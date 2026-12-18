@@ -87,7 +87,6 @@ Y_POS = 0.5e-6          # m, release height above the dendrite
 ECD = 0.3e-12           # m^2/s, glutamate diffusion (the formula below scales it by 1e3)
 CYT_CONC = 1e-4         # mM, initial activated IRSp53 (cytosol)
 DIMER_N = 6000.0        # IRSp53_dimer molecules in the dendrite (phi_entire)
-CYT_D = 0.75e-12        # m^2/s, activated IRSp53 (before the molecular-weight rule)
 CA_D = 20e-12           # m^2/s
 RAC_MW = 22.0           # kDa, Rac_GTP and Rac_GDP
 # pools that do not diffuse
@@ -154,10 +153,9 @@ def glutamate(run, x, tmax=None):
 def set_diffusion(moose, lib):
     """The paper's diffusion constants: from the molecular weight (prot_wt.xml)
     for every pool in the top group and CaMKII_gr, except NON_DIFF; then Ca
-    and Rac. (cytosol gets CYT_D first, then the rule, as in the paper code.)"""
+    and Rac. cytosol (the active complex, 60 kDa) gets 0.41 um^2/s from the rule."""
     import xml.etree.ElementTree as ET
     wt = ET.parse(MOL_WT)
-    moose.element(lib + "cytosol").diffConst = CYT_D
     def rule(mw_kda):
         return (21.83482335 / np.cbrt(mw_kda * 1e3) - 0.14591424) * 1e-12
     for grp in (lib + "#[ISA=Pool]", lib + "CaMKII_gr/#[ISA=Pool]"):
