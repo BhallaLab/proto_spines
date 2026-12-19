@@ -399,3 +399,39 @@ C vs NC, over Tiam kcat). All 900 s; Kb 0.4, khydro 0.04, krel 0.01, gate_h
   x zone correlated (P 0.7, jitter 100 ms) or Poisson (P 0) x seeds 0-9
 Expected ~7-7.5 h on 128 cores (3 waves); --max-wall 5 h. Pack with
 `bash pack_screen12.bat` from the repo root.
+
+## Screen12 results, glutamate clearance and screen13 (19 Dec 2026)
+
+Screen12: 2 pulses at edge 2.25 gives spacing 2.5-2.8 / 1.7 / 1.4 um at kcat
+50 / 100 / 200 with median lifetimes 62-81 s; correlated zones reach 1.2-2.1x
+background occupancy, but Poisson zones also show 1.03-1.2x. That excess,
+and a dip in Ca, CaMKII, Tiam and IRSp53 near both dendrite ends, came from
+the glutamate kernel (Eq. S36): 2-D free diffusion with no uptake has a 1/t
+tail, so the time-integrated glutamate at a point under uniform input is 14x
+its own synapse's release, 89% of it arriving after 20 ms, and the ends get
+0.6x of the middle.
+
+`--glu-tau` (s) multiplies the kernel by exp(-t/tau), uptake by transporters
+(extrasynaptic glutamate; 10-20 ms). At tau 10 ms a synapse's own integral is
+0.40 of the no-uptake value, neighbours at 1/2/5 um get 0.40/0.17/0.02 of it,
+and uniform input totals 2.4x one synapse; the end dip and the dendrite-wide
+Ca plateau after correlated events are gone and Poisson zones show no excess.
+`--source` sets the molecules released per pulse (default 8000).
+
+With the tail gone the background drive is much smaller, and CaMKII x0.25
+leaves active IRSp53 ~0.05 uM. Restoring CaMKII to 70 uM (camkii 1) brings
+it back to ~0.1 uM. In a single voxel, the CaMKII decay at 70 uM is set by
+the CaM off-rate (camoff) and the basal activity by PP1 (pp1): pp1 5 /
+camoff 3.5 gives tau ~21 s, camoff 5 ~15 s, camoff 7 ~10 s (1/e after a 1 s,
+2 uM Ca step; slower after weak steps); pp1 <= 1 at 0.5-1x CaMKII is
+bistable. Rac-GTP and active IRSp53 then decay with tau ~40 s, so IRSp53
+integrates background bursts and takes ~150-200 s to reach steady state;
+analyses should skip the first 200 s.
+
+Screen13 (480 jobs, `python3 make_screen.py --name screen13`): 900 s; 4
+pulses per burst, 8000 molecules, --glu-tau 0.01; camkii 1, pp1 5; Kb 0.4,
+khydro 0.04, krel 0.01, gate_h 2; 0.05 bursts/s per synapse and per um.
+  camoff 5, 7 x edge 2.0, 2.25, 2.5 x kcat 20, 50, 100, 200
+  x zone correlated (P 0.7, jitter 100 ms) or Poisson (P 0) x seeds 0-9
+A run takes ~2.2-2.6 h (up to ~3 h with many domes), so ~10 h on 128 cores
+(4 waves; 9-12 h); --max-wall 5 h. Pack with `bash pack_screen13.bat`.

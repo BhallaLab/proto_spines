@@ -50,7 +50,7 @@ TARGET_DENSITY = 1.0    # per um
 SUPPLY_WIN = (15.0, 45.0)   # s, window for the supply / sustain estimate
 MIN_LIFE = 5.0          # s, shorter-lived domes count as abortive nuclei
 OPTS = ["kcat", "edge", "dimer", "bfreq", "mu0", "kagg", "khat", "k71", "kb", "threshold", "preload", "preload_n", "mod-T", "rac", "khydro", "krel", "gate-h", "core-n",
-        "pp1", "camoff", "camk-tau", "rate-um", "glu-d", "rim-w", "tiam", "seed",
+        "pp1", "camoff", "camk-tau", "rate-um", "glu-d", "glu-tau", "source", "rim-w", "tiam", "seed",
         "camkii", "corr-q", "death-c", "death-edge", "death-mult", "burst-n", "syn-dx", "corr-p", "jitter"]
 CHOICES = {"death-c": {"max": 0.0, "mean": 1.0}}   # string options, coded as numbers
 FLAGS = ["no-corr", "no-seeds"]            # on/off options: 1 if given

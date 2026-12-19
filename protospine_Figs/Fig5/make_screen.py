@@ -266,6 +266,21 @@ PRESETS = {
                          dict(name="corr", grid=dict(corr_p=[0.7], jitter=[0.1])),
                          dict(name="pois", grid=dict(corr_p=[0.0])),
                      ]),
+    # screen13: glutamate clearance (tau 10 ms, 8000 molecules/pulse, 4 pulses),
+    # which removes the 1/t spillover tail behind screen12's end dip and spurious
+    # Poisson-zone excess; CaMKII back at 70 uM (camkii 1) with pp1 x5 and CaM
+    # off-rate x5 or x7 (single-voxel decay ~15 or ~10 s). Tiam kcat 20-200 x
+    # edge 2.0-2.5, correlated-with-jitter zone vs Poisson, 10 seeds.
+    "screen13": dict(grid=dict(kcat=[20.0, 50.0, 100.0, 200.0], dimer=[2e-3], mu0=[-4.5],
+                               edge=[2.0, 2.25, 2.5], k71=[0.0], bfreq=[1.0], rate_um=[0.05],
+                               gate_h=[2.0], krel=[0.01], khydro=[0.04], kb=[0.4], camkii=[1.0],
+                               pp1=[5.0], camoff=[5.0, 7.0], glu_tau=[0.01], burst_n=[4]),
+                     runtime=900.0, seeds=list(range(10)), filter=False, max_wall=5 * 3600.0,
+                     extra=dict(checkpoint_dt=50.0),
+                     blocks=[
+                         dict(name="corr", grid=dict(corr_p=[0.7], jitter=[0.1])),
+                         dict(name="pois", grid=dict(corr_p=[0.0])),
+                     ]),
 }
 FIXED = dict(chem_dx=0.2, dt=1e-3)
 # Activated bulk (mM) expected per mM of IRSp53_dimer, for the screen2 filter.

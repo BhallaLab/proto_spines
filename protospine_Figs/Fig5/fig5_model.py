@@ -226,10 +226,18 @@ class GluInput:
     """Glutamate pulses (t, x, y, source) played into every compartment.
     glu_d: glutamate diffusion constant (m^2/s); default 1e3 x ECD = 3e-10
     (300 um^2/s, the effective extracellular value of Rusakov & Kullmann 1998),
-    as in the paper code and Fig 4."""
+    as in the paper code and Fig 4.
+    glu_tau: clearance (transporter uptake) time constant (s); the kernel is
+    multiplied by exp(-t/glu_tau) and followed for 15 glu_tau. None: free
+    diffusion for KERNEL_T (the paper's Eq. S36), whose slow 1/t tail reaches
+    ~50 um and makes most of a compartment's glutamate come from distant
+    releases."""
 
-    def __init__(self, be, pulses, glu_dt=GLU_DT, kernel_t=KERNEL_T, glu_d=None):
+    def __init__(self, be, pulses, glu_dt=GLU_DT, kernel_t=KERNEL_T, glu_d=None, glu_tau=None):
         moose = be.moose
+        self.tau = glu_tau
+        if glu_tau:
+            kernel_t = min(kernel_t, 15.0 * glu_tau)
         self.be, self.dt, self.kt = be, glu_dt, kernel_t
         self.D = F4.ECD * 1e3 if glu_d is None else glu_d
         p = np.asarray(sorted(pulses), float).reshape(-1, 4)
@@ -261,8 +269,10 @@ class GluInput:
             tt = tt[tt > 0]
             k0 = k1 + 1 - len(tt)
             r2 = (xc - self.xp[j]) ** 2 + self.yp[j] ** 2
-            g[:, k0:k1 + 1] += (F4.GLU_AREA * self.sp[j] / (4 * np.pi * D * tt)
-                                * np.exp(-r2 / (4 * D * tt)))
+            kern = F4.GLU_AREA * self.sp[j] / (4 * np.pi * D * tt) * np.exp(-r2 / (4 * D * tt))
+            if self.tau:
+                kern = kern * np.exp(-tt / self.tau)
+            g[:, k0:k1 + 1] += kern
         return g
 
     def fill(self, t0, t1):
@@ -273,7 +283,8 @@ class GluInput:
 
 
 # --------------------------------------------------------------- stimulus
-def _bursts(times, locs, y, source=SOURCE):
+def _bursts(times, locs, y, source=None):
+    source = SOURCE if source is None else source      # read at call time (run_fig5 --source)
     return [(t + i * BURST_DT, x, y, source) for t, x in zip(times, locs) for i in range(BURST_N)]
 
 

@@ -69,6 +69,10 @@ def main():
                     help="ageing domes: release only from an edge band this wide (nm); 0: whole dome")
     ap.add_argument("--glu-d", type=float, default=300.0,
                     help="glutamate diffusion constant (um^2/s); 300 = the paper's 1e3 x ECD")
+    ap.add_argument("--glu-tau", type=float, default=None,
+                    help="glutamate clearance time constant (s); default none (free diffusion for 2 s)")
+    ap.add_argument("--source", type=float, default=M.SOURCE,
+                    help="glutamate molecules per pulse")
     ap.add_argument("--no-corr", action="store_true",
                     help="uniform input: the 20-30 um zone uncorrelated too (independent Poisson)")
     ap.add_argument("--corr-q", type=float, default=None,
@@ -127,6 +131,7 @@ def main():
         a.pp1, a.camoff = M.CAMK_TAU[int(round(a.camk_tau))]
 
     M.BURST_N = a.burst_n                                  # read by _bursts at pattern time
+    M.SOURCE = a.source                                    # likewise
     if a.pattern == "main":
         if a.rate_um > 0:
             pulses, info = M.uniform_pattern(a.seed, a.rate_um, a.runtime,
@@ -149,6 +154,8 @@ def main():
                          if a.khydro else "") +
                         (f"tiam{a.tiam*1e3:g}_" if a.tiam is not None else "") +
                         (f"glu{a.glu_d:g}_" if a.glu_d != 300.0 else "") +
+                        (f"gtau{a.glu_tau * 1e3:g}_" if a.glu_tau else "") +
+                        (f"src{a.source:g}_" if a.source != 8000.0 else "") +
                         ("nocorr_" if a.no_corr else "") +
                         (f"q{a.corr_q:g}_" if a.corr_q is not None else "") +
                         (f"P{a.corr_p:g}j{a.jitter*1e3:g}_" if a.corr_p is not None else "") +
@@ -173,7 +180,7 @@ def main():
                      kcat_tiam=a.kcat, dimer_conc=a.dimer, rac_conc=a.rac,
                      pp1=a.pp1, camoff=a.camoff, tiam_conc=a.tiam,
                      camkii=a.camkii)
-        glu = M.GluInput(be, pulses, glu_d=a.glu_d * 1e-12)
+        glu = M.GluInput(be, pulses, glu_d=a.glu_d * 1e-12, glu_tau=a.glu_tau)
         seeds = [] if a.no_seeds else [SpineSeed(seed_t, x) for x in info["seeds"]]
         if a.preload:
             seeds = M.preload_seeds(a.preload, a.preload_n, t=seed_t)   # once the bulk is up
