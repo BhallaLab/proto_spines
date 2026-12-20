@@ -281,6 +281,21 @@ PRESETS = {
                          dict(name="corr", grid=dict(corr_p=[0.7], jitter=[0.1])),
                          dict(name="pois", grid=dict(corr_p=[0.0])),
                      ]),
+    # prod1: Fig 5 production with IRSp53_activation.g (CaMKII rates x5 in the
+    # .g, so no --pp1/--camoff): edge 2.0, Tiam kcat 20, 50, 200 (D-I; 50 is the
+    # reference for B, C), correlated zone (P 0.7, jitter 100 ms) and Poisson
+    # control, 20 seeds: 120 jobs, one wave on 128 cores. Screen13 runs at these
+    # settings took 3.4-4.9 h; --max-wall 8 h.
+    "prod1": dict(grid=dict(kcat=[20.0, 50.0, 200.0], dimer=[2e-3], mu0=[-4.5],
+                            edge=[2.0], k71=[0.0], bfreq=[1.0], rate_um=[0.05],
+                            gate_h=[2.0], krel=[0.01], khydro=[0.04], kb=[0.4], camkii=[1.0],
+                            glu_tau=[0.01], burst_n=[4]),
+                  runtime=900.0, seeds=list(range(20)), filter=False, max_wall=8 * 3600.0,
+                  extra=dict(checkpoint_dt=50.0),
+                  blocks=[
+                      dict(name="corr", grid=dict(corr_p=[0.7], jitter=[0.1])),
+                      dict(name="pois", grid=dict(corr_p=[0.0])),
+                  ]),
 }
 FIXED = dict(chem_dx=0.2, dt=1e-3)
 # Activated bulk (mM) expected per mM of IRSp53_dimer, for the screen2 filter.
