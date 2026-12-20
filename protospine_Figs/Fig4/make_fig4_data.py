@@ -4,9 +4,8 @@
 The model is built with jardesigner and run in MOOSE. There is no dome and no
 membrane mechanics in this figure. The cell is a ball-and-stick: a passive
 10 um soma and a 10 um x 1 um dendrite with glutamate (glu) and NMDA receptors
-and a Ca_conc pool; on the dendrite, the kinetic model acc49_IR_v4_high_RT.g
-(unchanged), whose Ca follows Ca_conc through an adaptor. Two versions
-(--model):
+and a Ca_conc pool; on the dendrite, the kinetic model IRSp53_activation.g,
+whose Ca follows Ca_conc through an adaptor. Two versions (--model):
 
   single   cell_model_1vox.json: the dendrite is one compartment and one
            chemical voxel, driven by the glutamate time course directly under
@@ -29,7 +28,7 @@ a StimulusTable per compartment drives its glu and NMDA activation. Four runs:
   Rac           panels E, F  30 pulses at 0.5 Hz, 250 s (first pulse at 15 s)
 
 Each writes fig4_<run>.csv: time (s) and, for Ca, CaMKII_thr286,
-tot_CaM_CaMKII, tot_act_CaMKII, Rac_GTP, cytosol (activated IRSp53) and the
+tot_CaM_CaMKII, tot_act_CaMKII, Rac_GTP, IRSp53_active and the
 other CaMKII forms (CaMKII, CaMKII_CaM, CaMKII_thr286_p_CaM, CaMKII_p_p_p,
 CaMK_thr306) and the free calmodulin forms (CaM, CaM_TR2_Ca2, CaM_Ca3, CaM_Ca4), the
 largest number of molecules in any voxel and, in the columns <name>_mid, the
@@ -37,9 +36,23 @@ number in the middle voxel (the release site), recorded every REC_DT[run].
 In the single-voxel model the two are the same.
 
 The paper runs used the first-order spine driver (makeNewSpine.py, rdesigneur)
-with the same chemistry. No dome formed in them, so its membrane part played
-no role; those of its settings that touched the chemistry are kept here
-(RATES, CYT_CONC, DIMER_N, the diffusion constants).
+with acc49_IR_v4_high_RT.g. No dome formed in them, so its membrane part
+played no role; those of its settings that touched the chemistry are kept
+here (CYT_CONC, DIMER_N).
+
+The kinetic model (20 Dec 2026). IRSp53_activation.g is acc49_IR_v4_high_RT.g
+with the run-time settings of the paper and of Fig 5 written in:
+  - groups CaMKII_gr (with PP1_active), CaM_gr (with Ca) and IRSp53_gr;
+    cytosol renamed IRSp53_active and IRSp53_dimer IRSp53_inactive
+  - Rac_Rev_Reac (Kf 0.5) and Tiam_Rev_Reac (Kf 1.0) one-way (Kb 0; the
+    paper runs set Kb 1e-5, the old .g 0.2); Rac_ and Tiam_Metab_Reac off
+  - the five PP1 dephosphorylations of CaMKII at kcat x5 (Km kept), and the
+    CaM off-rates of CaMKII_bind_CaM and CaMK_thr286_bind_CaM x5: active
+    CaMKII decays with tau ~15 s instead of ~96 s
+  - the diffusion constants (previously set here from prot_wt.xml, kept
+    for reference; the rule is in the .g file's header)
+  - IRSp53_inactive 2 uM (Fig 4 sets DIMER_N after reinit)
+Fig 4 data made before 20 Dec 2026 used the old .g with the slow CaMKII.
 
 Usage:
   python3 make_fig4_data.py                     # Fig 4: the four runs, single voxel
@@ -58,7 +71,6 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = {"single": "cell_model_1vox.json",     # Fig 4 panels C-F
           "spatial": "cell_model.json"}          # along the dendrite, for Fig 5
-MOL_WT = os.path.join(HERE, "prot_wt.xml")   # kDa, for the diffusion constants
 
 
 def model_spec(model="single"):
@@ -85,15 +97,12 @@ GLU_AREA = (0.1e-6) ** 2  # m^2, release patch: the paper's elec_dx * deltaY at 
 GLU_DT = 1e-4             # s, glutamate table step: the input peaks ~0.2 ms after a release
 Y_POS = 0.5e-6          # m, release height above the dendrite
 ECD = 0.3e-12           # m^2/s, glutamate diffusion (the formula below scales it by 1e3)
-CYT_CONC = 1e-4         # mM, initial activated IRSp53 (cytosol)
-DIMER_N = 6000.0        # IRSp53_dimer molecules in the dendrite (phi_entire)
-CA_D = 20e-12           # m^2/s
-RAC_MW = 22.0           # kDa, Rac_GTP and Rac_GDP
-# pools that do not diffuse
-NON_DIFF = {"Tiam_Metab", "Rac_Metab", "tot_act_CaMKII", "tot_CaM_CaMKII", "tot_autonomous_CaMKII"}
-# Reaction rates set by the paper runs, overriding the .g file: (Kf, Kb)
-RATES = {"Tiam_Metab_Reac": (0.0, 0.0), "Rac_Metab_Reac": (0.0, 0.0),
-         "Rac_Rev_Reac": (0.5, 1e-5), "Tiam_Rev_Reac": (1.0, 1e-5)}
+CYT_CONC = 1e-4         # mM, initial IRSp53_active
+DIMER_N = 6000.0        # IRSp53_inactive molecules in the dendrite (phi_entire)
+# paths of the kinetic model's pools and reactions, under kinetics/
+CA = "CaM_gr/Ca"
+IRSP53_ACTIVE = "IRSp53_gr/IRSp53_active"
+IRSP53_INACTIVE = "IRSp53_gr/IRSp53_inactive"
 
 # source: glutamate molecules per release; first: time of the first pulse;
 # rec_dt: recording interval
@@ -106,10 +115,10 @@ RUNS = {
 # from spines, where Ca reaches ~10 uM; nmda_scale multiplies the NMDA Gbar so
 # that the peak Ca of the first pulses is 10.0 uM (it is 1.6 uM at scale 1).
 RUNS["CaMKII_spine"] = dict(RUNS["CaMKII"], nmda_scale=6.65)
-RECORD = {"Ca": "Ca", "CaMKII_thr286": "CaMKII_gr/CaMKII_thr286",
+RECORD = {"Ca": CA, "CaMKII_thr286": "CaMKII_gr/CaMKII_thr286",
           "tot_CaM_CaMKII": "CaMKII_gr/tot_CaM_CaMKII",
           "tot_act_CaMKII": "CaMKII_gr/tot_act_CaMKII",
-          "Rac_GTP": "Rac_GTP", "cytosol": "cytosol",
+          "Rac_GTP": "IRSp53_gr/Rac_GTP", "IRSp53_active": IRSP53_ACTIVE,
           # the other CaMKII forms of the .g file (CaMKII_thr286 is above)
           "CaMKII": "CaMKII_gr/CaMKII",                         # basal
           "CaMKII_CaM": "CaMKII_gr/CaMKII_CaM",
@@ -117,7 +126,8 @@ RECORD = {"Ca": "Ca", "CaMKII_thr286": "CaMKII_gr/CaMKII_thr286",
           "CaMKII_p_p_p": "CaMKII_gr/CaMKII_p_p_p",             # thr286 + thr305
           "CaMK_thr306": "CaMKII_gr/CaMK_thr306",
           # calmodulin not bound to CaMKII
-          "CaM": "CaM", "CaM_TR2_Ca2": "CaM_TR2_Ca2", "CaM_Ca3": "CaM_Ca3", "CaM_Ca4": "CaM_Ca4"}
+          "CaM": "CaM_gr/CaM", "CaM_TR2_Ca2": "CaM_gr/CaM_TR2_Ca2", "CaM_Ca3": "CaM_gr/CaM_Ca3",
+          "CaM_Ca4": "CaM_gr/CaM_Ca4"}
 
 
 def glutamate(run, x, tmax=None):
@@ -150,23 +160,6 @@ def glutamate(run, x, tmax=None):
     return g
 
 
-def set_diffusion(moose, lib):
-    """The paper's diffusion constants: from the molecular weight (prot_wt.xml)
-    for every pool in the top group and CaMKII_gr, except NON_DIFF; then Ca
-    and Rac. cytosol (the active complex, 60 kDa) gets 0.41 um^2/s from the rule."""
-    import xml.etree.ElementTree as ET
-    wt = ET.parse(MOL_WT)
-    def rule(mw_kda):
-        return (21.83482335 / np.cbrt(mw_kda * 1e3) - 0.14591424) * 1e-12
-    for grp in (lib + "#[ISA=Pool]", lib + "CaMKII_gr/#[ISA=Pool]"):
-        for p in moose.wildcardFind(grp):
-            if p.name not in NON_DIFF:
-                p.diffConst = rule(float(wt.find(p.name).text.split()[1]))
-    moose.element(lib + "Ca").diffConst = CA_D
-    for name in ("Rac_GTP", "Rac_GDP"):
-        moose.element(lib + name).diffConst = rule(RAC_MW)
-
-
 def add_glutamate(moose, run, spec, tmax=None):
     """One StimulusTable per dendrite compartment, playing glutamate() at the
     compartment's centre into its glu and NMDA activation. With one
@@ -196,19 +189,15 @@ def run_one(run, outdir, model="single"):
     n_seg = geometry(spec)[0]
     rdes = jd.JarDesigner(jsonData=spec)           # builds the protos in /library
     lib = "/library/cm/kinetics/"
-    for name, (kf, kb) in RATES.items():
-        moose.element(lib + name).Kf = kf
-        moose.element(lib + name).Kb = kb
-    moose.element(lib + "cytosol").concInit = CYT_CONC
-    set_diffusion(moose, lib)
+    moose.element(lib + IRSP53_ACTIVE).concInit = CYT_CONC
     if not rdes.buildModel("/model"):
         sys.exit(f"{run}: model build failed")
     add_glutamate(moose, run, spec)
     moose.reinit()
     chem = "/model/chem/kinetics/"
-    nvox = len(moose.vec(chem + "IRSp53_dimer"))
+    nvox = len(moose.vec(chem + IRSP53_INACTIVE))
     assert nvox == n_seg, f"{nvox} chemical voxels for {n_seg} compartments"
-    moose.vec(chem + "IRSp53_dimer").n = DIMER_N / nvox   # after reinit, as in the paper runs
+    moose.vec(chem + IRSP53_INACTIVE).n = DIMER_N / nvox   # after reinit, as in the paper runs
     mid = nvox // 2                                    # the voxel at the release site
     rows = []
     def record(t):                       # largest value over the voxels, then the middle voxel

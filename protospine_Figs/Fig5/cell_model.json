@@ -3,7 +3,7 @@
     "version": "1.0",
     "fileinfo": {
         "creator": "protospine_Figs/Fig5",
-        "modelNotes": "Fig 5: electrical and chemical model of a 50 um dendrite, onto which fig5_model.py adds the proto-spine membrane binding of protospine_2nd_order. Ball-and-stick cell: passive 10 um soma; 50 um x 1 um dendrite with glu and NMDA receptors and Ca_conc in every compartment; the kinetic model acc49_IR_v4_high_RT.g (unchanged) on the dendrite, each voxel's Ca following its compartment's Ca_conc. fig5_model.py sets the number of compartments (dendNumSeg) and the chemical voxel size (diffusionLength), the rate overrides, initial levels, diffusion constants and the glutamate input."
+        "modelNotes": "Fig 5: electrical and chemical model of a 50 um dendrite, onto which fig5_model.py adds the proto-spine membrane binding of protospine_2nd_order. Ball-and-stick cell: passive 10 um soma; 50 um x 1 um dendrite with glu and NMDA receptors and Ca_conc in every compartment; the kinetic model IRSp53_activation.g on the dendrite, each voxel's Ca following its compartment's Ca_conc. fig5_model.py sets the number of compartments (dendNumSeg) and the chemical voxel size (diffusionLength), the initial levels and the glutamate input."
     },
     "turnOffElec": false,
     "useGssa": false,
@@ -24,7 +24,7 @@
         {"path": "soma", "CM": "0.01", "Em": "-0.06"}
     ],
     "chemProto": [
-        {"type": "kkit", "source": "../Fig4/acc49_IR_v4_high_RT.g", "name": "cm"}
+        {"type": "kkit", "source": "IRSp53_activation.g", "name": "cm"}
     ],
     "chemDistrib": [
         {"proto": "kinetics", "path": "dend#", "type": "dend", "diffusionLength": 2e-7}
@@ -40,7 +40,7 @@
         {"proto": "glu", "path": "dend#", "Gbar": "3"}
     ],
     "adaptors": [
-        {"source": "Ca_conc", "sourceField": "Ca", "dest": "kinetics/Ca",
+        {"source": "Ca_conc", "sourceField": "Ca", "dest": "kinetics/CaM_gr/Ca",
          "destField": "conc", "baseline": 8e-5, "slope": 1.0}
     ]
 }

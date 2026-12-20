@@ -3,7 +3,7 @@
     "version": "1.0",
     "fileinfo": {
         "creator": "protospine_Figs/Fig4",
-        "modelNotes": "Fig 4 panels C-F: synaptic signalling chemistry without space. Ball-and-stick cell: passive 10 um soma; 10 um x 1 um dendrite as one compartment with glu and NMDA receptors and Ca_conc. The kinetic model acc49_IR_v4_high_RT.g sits on the dendrite as one voxel, whose Ca follows the Ca_conc. make_fig4_data.py adds the rate overrides and initial levels, and plays in the glutamate time course directly under the release site. cell_model.json is the spatial version (50 voxels of 0.2 um)."
+        "modelNotes": "Fig 4 panels C-F: synaptic signalling chemistry without space. Ball-and-stick cell: passive 10 um soma; 10 um x 1 um dendrite as one compartment with glu and NMDA receptors and Ca_conc. The kinetic model IRSp53_activation.g sits on the dendrite as one voxel, whose Ca follows the Ca_conc. make_fig4_data.py adds the initial levels, and plays in the glutamate time course directly under the release site. cell_model.json is the spatial version (50 voxels of 0.2 um)."
     },
     "turnOffElec": false,
     "useGssa": false,
@@ -24,7 +24,7 @@
         {"path": "soma", "CM": "0.01", "Em": "-0.06"}
     ],
     "chemProto": [
-        {"type": "kkit", "source": "acc49_IR_v4_high_RT.g", "name": "cm"}
+        {"type": "kkit", "source": "IRSp53_activation.g", "name": "cm"}
     ],
     "chemDistrib": [
         {"proto": "kinetics", "path": "dend#", "type": "dend", "diffusionLength": 1e-5}
@@ -42,7 +42,7 @@
         {"proto": "Ca", "path": "dend#", "Gbar": "0.0"}
     ],
     "adaptors": [
-        {"source": "Ca_conc", "sourceField": "Ca", "dest": "kinetics/Ca",
+        {"source": "Ca_conc", "sourceField": "Ca", "dest": "kinetics/CaM_gr/Ca",
          "destField": "conc", "baseline": 8e-5, "slope": 1.0}
     ]
 }

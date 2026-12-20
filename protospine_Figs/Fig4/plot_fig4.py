@@ -211,7 +211,8 @@ def main():
     stats(a, rm, p)
     print(f"E Rac: RMSD {rm:.2f}, p {p:.2e}")
     a = ax[2, 1]
-    a.plot(t, norm(sim["Rac"]["cytosol"]), "b", label="Sim.")
+    act = "IRSp53_active" if "IRSp53_active" in sim["Rac"] else "cytosol"   # data before 20 Dec 2026
+    a.plot(t, norm(sim["Rac"][act]), "b", label="Sim.")
     a.set_ylabel("IRSp53_act")
     for a in ax[2]:
         a.set_xlim(0, 250)

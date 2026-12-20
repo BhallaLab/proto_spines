@@ -30,12 +30,20 @@ Options of `make_fig4_data.py`:
 |---|---|
 | `cell_model_1vox.json` | Fig 4. Ball-and-stick cell: passive 10 µm soma; 10 × 1 µm dendrite as one compartment with glu and NMDA receptors and a Ca_conc pool, and the kinetic model as one chemical voxel. An adaptor makes the chemical Ca follow Ca_conc. |
 | `cell_model.json` | The spatial version: the dendrite in 50 compartments and voxels of 0.2 µm. For Fig 5. |
-| `acc49_IR_v4_high_RT.g` | The kinetic model (unchanged). |
-| `prot_wt.xml` | Molecular weights, for the diffusion constants. |
+| `IRSp53_activation.g` | The kinetic model (from 20 Dec 2026; also in `../Fig5`). |
+| `acc49_IR_v4_high_RT.g` | The paper's kinetic model, used before 20 Dec 2026. |
+| `prot_wt.xml` | Molecular weights, from which the diffusion constants were computed; kept for reference. |
 
-`make_fig4_data.py` adds what the paper runs set at run time: the rate
-overrides (`RATES`), the initial activated IRSp53 and IRSp53 dimer, the
-diffusion constants, and the glutamate input. Glutamate is released 0.5 µm
+`IRSp53_activation.g` is `acc49_IR_v4_high_RT.g` with what the paper runs set
+at run time written in, and the faster CaMKII of Fig 5: groups (CaMKII_gr with
+PP1_active, CaM_gr with Ca, IRSp53_gr); cytosol renamed IRSp53_active and
+IRSp53_dimer IRSp53_inactive; Rac_Rev_Reac (Kf 0.5) and Tiam_Rev_Reac (Kf 1.0)
+one-way; the Metab reactions off; the five PP1 dephosphorylations of CaMKII at
+kcat x5 (Km kept) and both CaM off-rates of CaMKII x5 (active CaMKII decays with
+tau ~15 s, against ~96 s before); the diffusion constants (the rule is in the
+file's header). Data in `data/` made before 20 Dec 2026 used the old model and
+need re-running. `make_fig4_data.py` adds the initial active and inactive
+IRSp53 and the glutamate input. Glutamate is released 0.5 µm
 above the middle of the dendrite and reaches it with the analytical 3-D
 diffusion profile of the paper (Eq. S36). In the single-voxel model the
 compartment gets the glutamate time course directly under the release site.

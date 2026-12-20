@@ -45,7 +45,7 @@ def main():
     ap.add_argument("--elec-dx", type=float, default=M.ELEC_DX * 1e6, help="um")
     ap.add_argument("--dt", type=float, default=M.CHEM_DT, help="chemDt = diffDt (s)")
     ap.add_argument("--edge", type=float, default=M.EDGE_KT, help="nucleus edge energy (kT)")
-    ap.add_argument("--dimer", type=float, default=M.DIMER_CONC, help="IRSp53_dimer (mM)")
+    ap.add_argument("--dimer", type=float, default=M.DIMER_CONC, help="IRSp53_inactive (mM)")
     ap.add_argument("--bfreq", type=float, default=1.0, help="main: burst rate (Hz)")
     ap.add_argument("--mu0", type=float, default=M.MU0_KCAL, help="binding free energy (kcal/mol)")
     ap.add_argument("--kagg", type=float, default=M.KAGG, help="aggregation coefficient k_agg")
@@ -99,16 +99,19 @@ def main():
     ap.add_argument("--tiam", type=float,
                     help="total Tiam (mM; the .g file has 2e-3)")
     ap.add_argument("--pp1", type=float, default=1.0,
-                    help="CaMKII: PP1 dephosphorylation Vmax multiplier (test only)")
+                    help="CaMKII: PP1 dephosphorylation Vmax multiplier on top of the .g file, "
+                         "which already has x5 (test only; needs --rate-test)")
     ap.add_argument("--camoff", type=float, default=1.0,
-                    help="CaMKII: CaM off-rate multiplier (test only)")
+                    help="CaMKII: CaM off-rate multiplier on top of the .g file, which already "
+                         "has x5 (test only; needs --rate-test)")
+    ap.add_argument("--rate-test", action="store_true",
+                    help="allow --pp1/--camoff other than 1")
     ap.add_argument("--rate-um", type=float, default=0.0,
                     help="main: uniform input along the whole dendrite at this many bursts per s "
                          "per um, correlated in 20-30 um (uniform_pattern); 0: the paper's "
                          "pattern set by --bfreq")
     ap.add_argument("--camk-tau", type=float,
-                    help="CaMKII decay time (s): 96 (the .g file), 80, 40, 20 or 10; sets --pp1 and "
-                         "--camoff (test only)")
+                    help="removed 20 Dec 2026 (its table was relative to acc49_IR_v4_high_RT.g)")
     ap.add_argument("--max-spines", type=int, help="stop if there are more domes than this")
     ap.add_argument("--max-wall", type=float, help="stop after this many wall seconds")
     ap.add_argument("--checkpoint-dt", type=float, default=50.0,
@@ -128,7 +131,12 @@ def main():
     a = ap.parse_args()
     from protospine_2nd_order.dendrite import SpineSeed
     if a.camk_tau is not None:
-        a.pp1, a.camoff = M.CAMK_TAU[int(round(a.camk_tau))]
+        sys.exit("--camk-tau was removed: IRSp53_activation.g has the CaMKII rates "
+                 "(tau ~15 s); screens 1-13 used it with acc49_IR_v4_high_RT.g")
+    if (a.pp1, a.camoff) != (1.0, 1.0) and not a.rate_test:
+        sys.exit("--pp1/--camoff multiply the rates of IRSp53_activation.g, which already has "
+                 "PP1 x5 and CaM off x5 (screens 1-13 passed x5 to the old .g); "
+                 "add --rate-test to scale further")
 
     M.BURST_N = a.burst_n                                  # read by _bursts at pattern time
     M.SOURCE = a.source                                    # likewise

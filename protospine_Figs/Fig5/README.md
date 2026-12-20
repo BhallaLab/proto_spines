@@ -2,7 +2,7 @@
 
 `fig5_model.py` couples three parts in MOOSE: the electrical cell
 (jardesigner, `cell_model.json`), the signalling model of Fig 4
-(`../Fig4/acc49_IR_v4_high_RT.g`) and the proto-spine membrane mechanics of
+(`IRSp53_activation.g`; `acc49_IR_v4_high_RT.g` before 20 Dec 2026) and the proto-spine membrane mechanics of
 `protospine_2nd_order`. See its docstring.
 
 | File | Purpose |
@@ -78,10 +78,9 @@ Copy, from the repository root (`proto_spines/`):
     tar czf fig5_screen.tgz \
         protospine_2nd_order/*.py \
         protospine_Figs/Fig4/make_fig4_data.py \
-        protospine_Figs/Fig4/acc49_IR_v4_high_RT.g \
-        protospine_Figs/Fig4/prot_wt.xml protospine_Figs/Fig4/*.json \
+        protospine_Figs/Fig4/*.json \
         protospine_Figs/Fig5/*.py protospine_Figs/Fig5/*.sh \
-        protospine_Figs/Fig5/cell_model.json \
+        protospine_Figs/Fig5/cell_model.json protospine_Figs/Fig5/IRSp53_activation.g \
         protospine_Figs/Fig5/runs/screen2/jobs.txt \
         protospine_Figs/Fig5/runs/screen2/params.csv
 
@@ -456,3 +455,44 @@ khydro 0.04, krel 0.01, gate_h 2; 0.05 bursts/s per synapse and per um.
   x zone correlated (P 0.7, jitter 100 ms) or Poisson (P 0) x seeds 0-9
 A run takes ~2.2-2.6 h (up to ~3 h with many domes), so ~10 h on 128 cores
 (4 waves; 9-12 h); --max-wall 5 h. Pack with `bash pack_screen13.bat`.
+
+## The kinetic model IRSp53_activation.g (20 Dec 2026)
+
+`cell_model.json` (and Fig 4's) now load `IRSp53_activation.g`, which holds
+what was set at run time before: the Fig 4 rate settings (Rac_Rev_Reac Kf 0.5
+and Tiam_Rev_Reac Kf 1.0, now one-way, Kb 0 against 1e-5; Metab reactions
+off), PP1 x5 on the five CaMKII dephosphorylations (Km kept) and x5 on both CaM
+off-rates of CaMKII (CaMKII_bind_CaM, CaMK_thr286_bind_CaM), the diffusion
+constants, IRSp53_inactive 2 uM, and groups CaMKII_gr (with PP1_active), CaM_gr
+(with Ca) and IRSp53_gr. cytosol is renamed IRSp53_active and IRSp53_dimer
+IRSp53_inactive (the driver keeps its names 'cytosol' and 'inactive', and the
+field files theirs). So:
+- no RATES override and no `set_diffusion` (prot_wt.xml stays in Fig4 for
+  reference);
+- `--pp1` and `--camoff` multiply on top of the .g and need `--rate-test`;
+  `--camk-tau` is gone. Screens 1-13 ran the old .g with `--pp1 5 --camoff 5`
+  (13); those presets now stop with an error;
+- `make_fig5.py --camoff` is optional (new runs have 1).
+
+Only the CaM off-rate of CaMKII_bind_CaM sets the faster decay: in a single
+voxel (pp1 5, 2 uM Ca step for 1 s) its Kb x5 alone gives tau 14.4 s, against
+74 s for CaMK_thr286_bind_CaM x5 alone and 14.5 s for both. Both are x5 in the
+.g file.
+
+Checks (old MOOSE 4.0.0.dev20261008):
+- single voxel: every pool, reaction, enzyme and sum Function of the new file
+  matches the old .g with the old run-time settings, except for the
+  intended changes and a 4e-6 rounding of the volume. The CaMKII, Tiam and
+  Rac time courses after a Ca step agree to 2e-4 (2 uM step) and 3e-3 (0.5
+  uM), with IRSp53_inactive at 2 uM in both.
+- diffusion: a point pulse spreads the same in a 250-voxel jardesigner build
+  (0.2%).
+- full model, 20 s (screen13 settings, edge 2, kcat 50, seed 0): old code and
+  .g with `--pp1 5 --camoff 5` against the new code and .g: the same
+  nucleations (times, places) and Ca; heartbeats differ only in the last
+  digit (mean active IRSp53 0.016 vs 0.015 uM at 13 s; bound 72 vs 71 at
+  20 s); active and bound IRSp53 fields within 0.3%, consistent with the
+  Kb 1e-5 -> 0 change. Same speed (3.5 min wall).
+- under MOOSE 5.0.0 the Function added by the driver (`k_*` pools) crashes
+  the solver build (segfault in Stoich), and readSBML of the .xml version
+  drops the three sum Functions; stay on the October 2026 MOOSE.

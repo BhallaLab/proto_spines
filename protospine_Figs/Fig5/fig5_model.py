@@ -7,9 +7,10 @@ Three parts, run together in MOOSE:
               Ca_conc pool in every compartment. Glutamate released above the
               dendrite reaches each compartment with the analytical 3-D
               diffusion profile of the paper (Eq. S36), as in Fig 4.
-  chemical    the kinetic model acc49_IR_v4_high_RT.g (unchanged) in every
-              voxel of the dendrite; Ca follows Ca_conc through an adaptor;
-              Ca -> CaMKII -> Tiam/Rac -> activated IRSp53 ('cytosol').
+  chemical    the kinetic model IRSp53_activation.g (Fig4/make_fig4_data.py
+              lists what it holds) in every voxel of the dendrite; Ca follows
+              Ca_conc through an adaptor; Ca -> CaMKII -> Tiam/Rac ->
+              IRSp53_active (the driver's 'cytosol').
   mechanical  protospine_2nd_order.Dendrite: activated IRSp53 binds the
               membrane (cytosol -> membrane, rate from the dome energy), domes
               nucleate, grow, merge, compete through the shared bulk and are
@@ -18,8 +19,8 @@ Three parts, run together in MOOSE:
 JarRD is a backend for protospine_2nd_order.Dendrite with the interface of
 its MooseRD (get/set/set_rate/advance): the driver's pools and reactions
 (membrane, bind, unbind, ...) are added to the kinetic model before
-jardesigner builds it, with 'cytosol' and 'inactive' mapped onto the kinetic
-model's cytosol and IRSp53_dimer.
+jardesigner builds it, with the driver's 'cytosol' and 'inactive' mapped onto
+the kinetic model's IRSp53_active and IRSp53_inactive.
 
 Glutamate: one StimulusTable per compartment drives its glu and NMDA
 activation. A 200 s table at GLU_DT for every compartment would take GBs, so
@@ -46,7 +47,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "Fig4"))
 
-import make_fig4_data as F4                      # noqa: E402  (RATES, set_diffusion, ECD, GLU_AREA)
+import make_fig4_data as F4                      # noqa: E402  (pool paths, ECD, GLU_AREA)
 
 NA = 6.022140e23
 LENGTH = 50e-6          # m
@@ -60,8 +61,8 @@ SOURCE = 8000.0         # glutamate molecules per pulse
 Y_POS = 0.25e-6         # m, release height
 BURST_N, BURST_DT = 4, 0.01      # pulses per burst, interval (100 Hz)
 BLOCK_T = 195.0         # s, longest stretch of input drawn in one piece (main_pattern)
-CYT_CONC = 5e-5         # mM, initial activated IRSp53 (cyt_conc of the paper runs)
-DIMER_CONC = 2e-3       # mM, IRSp53_dimer (dimer_conc of tag.py)
+CYT_CONC = 5e-5         # mM, initial IRSp53_active (cyt_conc of the paper runs)
+DIMER_CONC = 2e-3       # mM, IRSp53_inactive (dimer_conc of tag.py; also the .g file's)
 KHAT, KAGG = 40.0, -60.0         # as Fig 3
 EDGE_KT = 5.75          # kT, nucleus edge energy (as Fig 3)
 MU0_KCAL = -4.5         # kcal/mol, standard binding free energy per dimer
@@ -75,16 +76,11 @@ MOD_DX = 5e-6           # m, stretch of dendrite whose input switches together (
 RAC_CONC = None         # mM total Rac (Rac_GDP at t = 0); None keeps the model's 2 uM
 RENAME_DX = 0.4e-6      # m, a new uid this close to a lost dome is the same patch renamed
 CORE_N = 10.0           # dimers, floor of the GTP-core existence test (--core-n)
-# CaMKII decay (--pp1, --camoff): the 5 PP1 dephosphorylation enzymes' Vmax (Km
-# kept) and the CaM off-rates of CaMKII (CaMKII_bind_CaM, CaMK_thr286_bind_CaM
-# Kb) are multiplied by these, in the single-voxel Fig 4 CaMKII run (45 pulses
-# at 0.5 Hz) giving 1/e decay times of tot_act_CaMKII of
-#     pp1 1,   camoff 1    96 s   (the .g file)
-#     pp1 1.25, camoff 1.15 81 s
-#     pp1 2.5, camoff 2    39 s
-#     pp1 5,   camoff 3.5  21 s
-# For tests only: the settled rates are to go into the .g file.
-CAMK_TAU = {96: (1.0, 1.0), 80: (1.25, 1.15), 40: (2.5, 2.0), 20: (5.0, 3.5), 10: (10.0, 7.0)}   # tau (s) -> (pp1, camoff)
+# CaMKII decay, tests only (--pp1, --camoff): the 5 PP1 dephosphorylation
+# enzymes' Vmax (Km kept) and the CaM off-rates of CaMKII (CaMKII_bind_CaM,
+# CaMK_thr286_bind_CaM Kb) are multiplied by these ON TOP OF the .g file, which
+# since 20 Dec 2026 already has both at x5 of acc49_IR_v4_high_RT.g (tau ~15 s
+# for active CaMKII). Screens 1-13 ran the old .g with --pp1/--camoff.
 CAMK_PP1_ENZ = ("Deph_thr286", "Deph_thr305", "Deph_thr306", "Deph_thr286c", "Deph_thr286b")
 CAMK_CAM_REAC = ("CaMKII_gr/CaMKII_bind_CaM", "CaMKII_gr/CaMK_thr286_bind_CaM")
 SHAPE_DT = 0.2          # s
@@ -108,13 +104,14 @@ def model_spec(n_seg, chem_dx, chem_dt=CHEM_DT):
 # --------------------------------------------------------------- backend
 class JarRD:
     """jardesigner/MOOSE electrical + chemical model, as a Dendrite backend."""
-    # 'cytosol' (activated IRSp53) is the Rac_GTP.IRSp53 complex and 'membrane'
+    # 'cytosol' (IRSp53_active) is the Rac_GTP.IRSp53 complex and 'membrane'
     # the bound complex, so each carries one Rac; turnover returns it to the
     # kinetic model's Rac_GDP. (Until 14 Dec 2026 it went to a dead-end
     # rac_gdp_tracer pool, so every turnover event removed one Rac from the
     # Rac cycle: screens 2 and 3 lost Rac at k71 x bound dimers per s.)
-    SPECIES = {"cytosol": "cytosol", "inactive": "IRSp53_dimer", "membrane": "membrane",
-               "mem_gdp": "mem_gdp", "rac_gdp": "Rac_GDP"}
+    SPECIES = {"cytosol": F4.IRSP53_ACTIVE, "inactive": F4.IRSP53_INACTIVE,
+               "membrane": "IRSp53_gr/membrane", "mem_gdp": "IRSp53_gr/mem_gdp",
+               "rac_gdp": "IRSp53_gr/Rac_GDP"}
     REACTIONS = {"bind": ("cytosol", ("membrane",)), "unbind": ("membrane", ("cytosol",)),
                  "turn71": ("membrane", ("inactive", "rac_gdp")),
                  "hydro": ("membrane", ("mem_gdp",)),
@@ -136,27 +133,25 @@ class JarRD:
                     cd["Gbar"] = str(float(cd["Gbar"]) * nmda_scale)
         rdes = jd.JarDesigner(jsonData=spec)
         lib = "/library/cm/kinetics/"
-        for name, (kf, kb) in F4.RATES.items():
-            moose.element(lib + name).Kf = kf
-            moose.element(lib + name).Kb = kb
         if kcat_tiam is not None:
-            moose.element(lib + "Tiam1/Enz_Tiam").kcat = kcat_tiam
-        moose.element(lib + "cytosol").concInit = cyt_conc
-        moose.element(lib + "IRSp53_dimer").concInit = dimer_conc
+            moose.element(lib + "IRSp53_gr/Tiam1/Enz_Tiam").kcat = kcat_tiam
+        moose.element(lib + F4.IRSP53_ACTIVE).concInit = cyt_conc
+        moose.element(lib + F4.IRSP53_INACTIVE).concInit = dimer_conc
         if rac_conc is not None:
-            moose.element(lib + "Rac_GDP").concInit = rac_conc
+            moose.element(lib + "IRSp53_gr/Rac_GDP").concInit = rac_conc
         if camkii != 1.0:                         # total CaMKII (all basal at t = 0) x camkii
             moose.element(lib + "CaMKII_gr/CaMKII").concInit *= camkii
         if tiam_conc is not None:                 # total Tiam (mM), all inactive at t = 0
-            moose.element(lib + "Tiam_inact").concInit = tiam_conc
-        for name in CAMK_PP1_ENZ:                 # faster CaMKII dephosphorylation
-            e = moose.element(lib + "PP1_active/" + name)
-            km = e.Km
-            e.kcat = e.kcat * pp1
-            e.Km = km
-        for name in CAMK_CAM_REAC:                # faster CaM release from CaMKII
-            moose.element(lib + name).Kb *= camoff
-        F4.set_diffusion(moose, lib)
+            moose.element(lib + "IRSp53_gr/Tiam_inact").concInit = tiam_conc
+        if pp1 != 1.0:                            # CaMKII dephosphorylation, on top of the .g
+            for name in CAMK_PP1_ENZ:
+                e = moose.element(lib + "CaMKII_gr/PP1_active/" + name)
+                km = e.Km
+                e.kcat = e.kcat * pp1
+                e.Km = km
+        if camoff != 1.0:                         # CaM release from CaMKII, on top of the .g
+            for name in CAMK_CAM_REAC:
+                moose.element(lib + name).Kb *= camoff
         self._add_driver_chem(lib)
         if not rdes.buildModel("/model"):
             raise RuntimeError("model build failed")
@@ -217,7 +212,7 @@ class JarRD:
         return self.get(name) / (NA * self.vox_vol)
 
     def conc_of(self, path):
-        """mM in every voxel of a kinetic-model pool, e.g. 'Ca'."""
+        """mM in every voxel of a kinetic-model pool, e.g. F4.CA."""
         return np.array(self.moose.vec(self.chem + path).conc)
 
 
@@ -524,7 +519,7 @@ def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0
       hydrolysis  the bound Rac_GTP.IRSp53 (membrane, the dome's GTP core)
                   becomes Rac_GDP.IRSp53 (mem_gdp) at k_hydro; the GDP form
                   stays in the dome and counts toward its shape (gdp_counts)
-                  but leaves only at k_release (-> IRSp53_dimer + Rac_GDP):
+                  but leaves only at k_release (-> IRSp53_inactive + Rac_GDP):
                   with k_release << k_hydro it builds up as the dome ages, an
                   ageing rim around the core where new dimers are recruited
       gating      the binding rate of every dome voxel is multiplied by
@@ -544,11 +539,11 @@ def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0
                     death_mult  need = max(core_n, death_mult * N*)
       release     with ageing, core_to 'inactive' (default since 16 Dec 2026): a dissolved
                   dome, aged or not, returns all its dimers, core and rim, to
-                  IRSp53_dimer + Rac_GDP (the Rac hydrolyses as the dome comes
+                  IRSp53_inactive + Rac_GDP (the Rac hydrolyses as the dome comes
                   apart). core_to 'active' (screens 6-7): the core returns to
                   the active bulk, where its tens of dimers nucleated a
                   successor on the same spot within ~0.5 s (88% of births),
-                  and the rim to IRSp53_dimer + Rac_GDP
+                  and the rim to IRSp53_inactive + Rac_GDP
       rim release rim_w > 0 (m): the GDP form sits at the dome's edge (dimers
                   are recruited at the centre and age outward) and only the
                   part in an edge band of width rim_w can leave: release flux
@@ -681,9 +676,9 @@ def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0
             return float(cytc[side].mean()) if side.any() else float(cytc.mean())
 
         def _dissolve(self, s):
-            """core_to 'inactive': core and rim -> IRSp53_dimer + Rac_GDP.
+            """core_to 'inactive': core and rim -> IRSp53_inactive + Rac_GDP.
             core_to 'active': as Dendrite._dissolve (core -> active bulk), but
-            the GDP rim returns its Rac too (mem_gdp -> IRSp53_dimer +
+            the GDP rim returns its Rac too (mem_gdp -> IRSp53_inactive +
             Rac_GDP; the driver sends it to the inactive pool only).
             A pre-formed dome dissolved within PRELOAD_UNDO s of placement
             returns its dimers to the inactive pool it came from (the placement
@@ -743,7 +738,7 @@ def make_dendrite(be, seed, seeds=(), stochastic=True, khat=KHAT, kagg=KAGG, mu0
             if self.field_log["t"] and self.be.t < self.field_log["t"][-1] + field_dt - 1e-9:
                 return
             super()._log_fields()
-            self.field_log.setdefault("Ca", []).append(self.be.conc_of("Ca"))
+            self.field_log.setdefault("Ca", []).append(self.be.conc_of(F4.CA))
             self.field_log.setdefault("inactive", []).append(self.be.get("inactive"))
             self.field_log.setdefault("rac_gdp", []).append(self.be.get("rac_gdp"))
 
@@ -780,7 +775,7 @@ def run(d, glu, runtime, log=None, chunk=1.0, max_spines=None, max_wall=None,
         N = sorted((round(s.phitot) for s in d.spines), reverse=True)
         aged = sum(r["reason"] == "aged" for r in d.dissolution_log)
         f = [getattr(s, "gdp_frac", 0.0) for s in d.spines]
-        ca = be.conc_of("Ca").max() * 1e3
+        ca = be.conc_of(F4.CA).max() * 1e3
         cyt = be.conc("cytosol")
         now = time.time()
         line = (f"t {be.t:7.1f} s  wall {now - t_wall0:8.1f} s (+{now - last:5.1f})  "
