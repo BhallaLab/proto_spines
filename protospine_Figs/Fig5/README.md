@@ -418,6 +418,27 @@ and uniform input totals 2.4x one synapse; the end dip and the dendrite-wide
 Ca plateau after correlated events are gone and Poisson zones show no excess.
 `--source` sets the molecules released per pulse (default 8000).
 
+Clearance is a model change, not a fix to the port. The paper's code also
+used Eq. S36 with no uptake: glutamate at a point does fall to zero, but only
+as 1/(4 pi D t), so its time integral grows as ln(t) and the spillover total
+is set by where the kernel is cut off. Uniform input relative to one
+synapse's own release:
+
+| implementation | kernel step | window per pulse | uniform / own |
+|---|---|---|---|
+| paper Fig 5 (`add_bg`) | 1 ms | 0.5 s | 12x |
+| paper Fig 4 (`chemModel.py`) | 1 ms | every pulse until 2 s after the last | 24x over 20 s of input, growing with duration |
+| this port, screens 1-12 | 0.1 ms | 2 s | 14x |
+| this port, `--glu-tau 0.01` | 0.1 ms | 0.15 s (15 tau) | 2.4x |
+
+So the end dip and Poisson-zone excess were probably in the paper's Fig 5
+runs too. Without uptake the accumulation also grows with run length: a
+longer window adds ln(T) of tail, and in the paper's Fig 4 code, where every
+pulse contributes until the stimulus ends, the background keeps building for
+as long as the stimulus lasts. With uptake each pulse's contribution is
+finite (gone after ~5 tau), so the drive no longer depends on the window or
+the run length.
+
 With the tail gone the background drive is much smaller, and CaMKII x0.25
 leaves active IRSp53 ~0.05 uM. Restoring CaMKII to 70 uM (camkii 1) brings
 it back to ~0.1 uM. In a single voxel, the CaMKII decay at 70 uM is set by
