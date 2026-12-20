@@ -34,9 +34,10 @@ DOMES = matplotlib.colormaps["cividis"]
 HALO = None                     # set in main (needs matplotlib.patheffects)
 
 
-def panel(ax, tr, d, t0, t1, ms, zone, title, events=()):
+def panel(ax, tr, d, t0, t1, ms, zone, title, events=(), shade=()):
     """Position across, time up. Each dome is drawn at its true base width
-    (2 r_base) over each sampling interval, shaded by its number of dimers."""
+    (2 r_base) over each sampling interval, shaded by its number of dimers.
+    shade: (x0, x1, colour) regions, tinted and marked by a bar on the axis."""
     from matplotlib.collections import PolyCollection
     from matplotlib.cm import ScalarMappable
     from matplotlib.colors import Normalize
@@ -51,6 +52,9 @@ def panel(ax, tr, d, t0, t1, ms, zone, title, events=()):
     pc = PolyCollection(polys, array=w.N.values, cmap=DOMES, norm=norm, edgecolors="none")
     ax.add_collection(pc)
     im = ScalarMappable(norm=norm, cmap=DOMES)
+    for x0, x1, c in shade:
+        ax.axvspan(x0, x1, color=c, alpha=0.08, lw=0, zorder=0)
+        ax.axvspan(x0, x1, ymin=0, ymax=0.012, color=c, alpha=0.9, lw=0, zorder=4)
     for zx in zone:
         ax.axvline(zx, color=INK2, lw=0.8, ls=(0, (4, 3)))
     ev = [e for e in events if t0 <= e <= t1]
@@ -79,46 +83,51 @@ def panel(ax, tr, d, t0, t1, ms, zone, title, events=()):
     return im
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("folder")
-    ap.add_argument("match", nargs="+", help="substrings all in the run tag")
-    ap.add_argument("--zoom", type=float, nargs=2, default=(300.0, 420.0))
-    ap.add_argument("--out")
-    a = ap.parse_args()
+def zone_events(folder, run, zone, ev_win=0.5):
+    """Correlated zone events: >= 5 zone burst onsets (first pulse per
+    synapse) within ev_win s, at the first onset; [] without pulses.csv."""
+    pf = os.path.join(folder, run.rstrip("_") + "_pulses.csv")
+    if not os.path.exists(pf):
+        return []
+    p = pd.read_csv(pf)
+    z = p[(p.x * 1e6 >= zone[0]) & (p.x * 1e6 < zone[1])].sort_values(["x", "t"])
+    on = np.sort(z.t[(z.x != z.x.shift()) | (z.t - z.t.shift() > 0.05)].values)
+    events, i = [], 0
+    while i < len(on):
+        k = np.searchsorted(on, on[i] + ev_win, side="right")
+        if k - i >= 5:
+            events.append(on[i])
+            i = k
+        else:
+            i += 1
+    return events
+
+
+def load_run(folder, run):
+    """Trajectory samples and dome table of one run (run tag without the
+    trailing underscore or with it)."""
+    runs = pd.read_csv(os.path.join(folder, "runs.csv"))
+    key = run.rstrip("_")
+    rid = int(runs.run_id[runs.run.str.rstrip("_") == key].iloc[0])
+    tr = pd.concat(c[c.run_id == rid] for c in pd.read_csv(os.path.join(folder, "traj.csv.gz"),
+                                                            chunksize=2_000_000))
+    d = pd.concat(c[c.run.str.rstrip("_") == key] for c in pd.read_csv(
+        os.path.join(folder, "domes.csv.gz"), chunksize=500_000))
+    return tr, d
+
+
+def set_halo():
     global HALO
     import matplotlib.patheffects as pe
-    EV_WIN = 0.5
     HALO = [pe.withStroke(linewidth=3.2, foreground="white")]
-    runs = pd.read_csv(os.path.join(a.folder, "runs.csv"))
-    hit = runs[runs.run.apply(lambda s: all(m in s for m in a.match))]
-    if len(hit) != 1:
-        raise SystemExit(f"{len(hit)} runs match: {hit.run.tolist()[:5]}")
-    rid, run = int(hit.run_id.iloc[0]), hit.run.iloc[0]
-    tr = pd.concat(c[c.run_id == rid] for c in pd.read_csv(os.path.join(a.folder, "traj.csv.gz"),
-                                                            chunksize=2_000_000))
-    d = pd.concat(c[c.run == run] for c in pd.read_csv(os.path.join(a.folder, "domes.csv.gz"),
-                                                        chunksize=500_000))
-    zone = (20.0, 30.0) if "_ru" in run else (25.0, 35.0)
-    events = []
-    pf = os.path.join(a.folder, run.rstrip("_") + "_pulses.csv")
-    if os.path.exists(pf):
-        p = pd.read_csv(pf)
-        z = p[(p.x * 1e6 >= zone[0]) & (p.x * 1e6 < zone[1])]
-        # burst onsets (first pulse per synapse); an event is >= 5 onsets
-        # within EV_WIN s (synchronous or jittered input), drawn at the first
-        z = z.sort_values(["x", "t"])
-        on = np.sort(z.t[(z.x != z.x.shift()) | (z.t - z.t.shift() > 0.05)].values)
-        i = 0
-        while i < len(on):
-            k = np.searchsorted(on, on[i] + EV_WIN, side="right")
-            if k - i >= 5:
-                events.append(on[i])
-                i = k
-            else:
-                i += 1
-    fig, ax = plt.subplots(figsize=(15, 7.5))             # image 2:1 (2250 x 1125 px)
-    im = panel(ax, tr, d, *a.zoom, 34, zone, "", events)
+
+
+def standalone(tr, d, run, zoom, zone, events, out, title=None):
+    """One kymograph, 2:1 (2250 x 1125 px), with colour bar, legend and a
+    summary line."""
+    set_halo()
+    fig, ax = plt.subplots(figsize=(15, 7.5))
+    im = panel(ax, tr, d, *zoom, 34, zone, "", events)
     fig.subplots_adjust(left=0.06, right=0.99, top=0.89, bottom=0.15)
     cb = fig.colorbar(im, ax=ax, shrink=0.8, pad=0.015)
     cb.set_label("dimers in the dome", color=INK)
@@ -127,15 +136,34 @@ def main():
     ax.legend(h, l, loc="upper left", bbox_to_anchor=(0, -0.09), ncol=4, frameon=False)
     real = d[d.life >= MIN_LIFE]
     late = real[(real.birth > 60) & (real.end == "aged")]
-    fig.suptitle(f"{run}\nreal domes (life ≥ {MIN_LIFE:g} s): {len(real)}; died of age "
+    fig.suptitle((title or run) + f"\nreal domes (life ≥ {MIN_LIFE:g} s): {len(real)}; died of age "
                  f"{(real.end == 'aged').sum()}, absorbed {(real.end == 'absorbed').sum()}; "
                  f"lifetime of deaths of age born after 60 s: median {late.life.median():.0f} s "
                  f"(10-90%: {late.life.quantile(.1):.0f}-{late.life.quantile(.9):.0f} s).  "
                  f"\nDashed lines: correlated input zone", fontsize=8.5, color=INK2, x=0.06, ha="left")
+    fig.savefig(out, dpi=150)                              # no tight bbox: keep 2:1
+    plt.close(fig)
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("folder")
+    ap.add_argument("match", nargs="+", help="substrings all in the run tag")
+    ap.add_argument("--zoom", type=float, nargs=2, default=(300.0, 420.0))
+    ap.add_argument("--out")
+    a = ap.parse_args()
+    runs = pd.read_csv(os.path.join(a.folder, "runs.csv"))
+    hit = runs[runs.run.apply(lambda s: all(m in s for m in a.match))]
+    if len(hit) != 1:
+        raise SystemExit(f"{len(hit)} runs match: {hit.run.tolist()[:5]}")
+    run = hit.run.iloc[0]
+    tr, d = load_run(a.folder, run)
+    zone = (20.0, 30.0) if "_ru" in run else (25.0, 35.0)
+    events = zone_events(a.folder, run, zone)
     out = a.out or os.path.join(os.path.dirname(os.path.abspath(__file__)), "figs",
                                 "kymo_" + "_".join(a.match) + ".png")
-    fig.savefig(out, dpi=150)                              # no tight bbox: keep 2:1
-    print(out)
+    print(standalone(tr, d, run, a.zoom, zone, events, out))
 
 
 if __name__ == "__main__":
