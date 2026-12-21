@@ -19,7 +19,7 @@ matplotlib.
 
 Options of `make_fig4_data.py`:
 
-* `--only Ca|CaMKII|CaMKII_spine|Rac`: one run.
+* `--only Ca|CaMKII|CaMKII_spine|Rac|Rac_spine`: one run.
 * `--model spatial`: the spatial version of the model (`cell_model.json`),
   written to `data/spatial/`. It is not used in Fig 4; it is kept for Fig 5.
 * `--data DIR`: write to another folder.
@@ -52,7 +52,8 @@ compartment gets the glutamate time course directly under the release site.
 |---|---|---|
 | `Ca` | C | 1 pulse (8000 molecules), 3 s |
 | `CaMKII_spine` | D | 45 pulses at 0.5 Hz (32000 molecules each), 250 s; NMDA Gbar ×6.65 for a 10 µM Ca peak |
-| `Rac` | E, F | 30 pulses at 0.5 Hz, 250 s, first pulse at 15 s |
+| `Rac_spine` | E | 30 pulses at 0.5 Hz, 540 s, first pulse at 15 s, after 1000 s without input; NMDA Gbar ×6.65 (10 µM Ca) and PP1 kcat ÷5 on CaMKII |
+| `Rac` | F | as `Rac_spine` with the dendritic NMDA Gbar and PP1 (the model's conditions) |
 | `CaMKII` | (not plotted) | as `CaMKII_spine` with the dendritic NMDA Gbar (1.6 µM Ca peak) |
 
 ## Panels
@@ -62,14 +63,30 @@ compartment gets the glutamate time course directly under the release site.
 | A | Reaction block diagram (schematic) | left empty; added when the figure is assembled |
 | B | Glutamate at the dendrite vs release height (Eq. S36) vs AMPAR current | 0.12, 1.1e-2 |
 | C | Calcium after one release vs experiment | 0.31, 2.1e-4 |
-| D | Camui-α signal, 45 pulses at 0.5 Hz, vs experiment (Otmakhov et al., PLoS ONE 2015) | 0.03, 1.8e-13 |
-| E | Rac1-GTP, 30 pulses at 0.5 Hz, vs experiment | 0.12, 1.3e-4 |
-| F | Activated IRSp53 (simulation only) | |
+| D | Camui-α signal, 45 pulses at 0.5 Hz, vs experiment (Otmakhov et al., PLoS ONE 2015) | 0.06, 2.2e-9 |
+| E | Rac1-GTP in a spine, 30 pulses at 0.5 Hz, vs experiment (Hedrick et al., Nature 2016, Fig 1d) | 0.28, 3.2e-2 |
+| F | Activated IRSp53 in the dendrite (simulation only): the prediction for the model's conditions | |
 
 All curves are normalised: (x − min)/(max − min) for the simulations, x/max
 for the calcium experiment. Times are from the first glutamate pulse. RMSD and
 the Pearson p-value are computed as in the paper code. The experimental
 curves are digitised from the cited papers (`exp/`).
+
+### Panel E: Rac in a spine
+
+The Rac data (`exp/collated_Rac_error.csv`, from the paper repository,
+digitised from Hedrick et al. 2016 Fig 1d, where the time axis is compressed)
+are from single spines. Two spine differences from the dendrite are put in
+the `Rac_spine` run: Ca reaches ~10 µM during the train (the NMDA scaling of
+panel D), and CaMKII translocated to the PSD sees less dephosphorylation (the
+five PP1 dephosphorylations of CaMKII at kcat ÷5, Km kept, on top of the .g
+file). The dendritic model (`Rac`) loses Rac-GTP within ~1 min of the train
+(p 0.96); the ÷5 PP1 keeps CaM-bound CaMKII and so Rac-GTP up for minutes,
+and is what fits; 10 µM Ca alone does not (p 0.86). Tests, to 525 s: PP1 ÷5
+alone RMSD 0.31, p 3.9e-2; both 0.29, 3.8e-2. With PP1 ÷5 resting active
+CaMKII rises from 0 to ~7% over ~1000 s, so the Rac runs start with 1000 s
+without input. The simulated Rac peaks at the end of the train (60 s), the
+data at ~90–120 s.
 
 ### Panel D: a special case
 

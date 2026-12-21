@@ -2,16 +2,19 @@
 """Plot Fig 4 (synaptic signalling model compared with experiments) from the
 data written by make_fig4_data.py and the digitised experiments in exp/.
 
-  A   reaction block diagram (schematic): left empty, added when the figure
-      is assembled
+  A   reaction block diagram (schematic): left empty and unlabelled, added
+      with its label when the figure is assembled
   B   glutamate at the dendrite against release height y (analytical, Eq. S36)
       against the AMPAR current (ref. 30)
   C   calcium after one glutamate release, simulation against experiment (ref. 81)
   D   the Camui-alpha signal, 45 pulses at 0.5 Hz, against experiment
       (Otmakhov et al., PLoS ONE 2015). A special case (see below): spine
       Ca, the Camui reporter, and translocation to the PSD
-  E   Rac1-GTP, 30 pulses at 0.5 Hz, against experiment (ref. 82)
-  F   activated IRSp53 (simulation only)
+  E   Rac1-GTP, 30 pulses at 0.5 Hz, against experiment (Hedrick et al.,
+      Nature 2016, Fig 1d; ref. 82). Spine conditions (run Rac_spine): 10 uM
+      Ca and CaMKII PP1 kcat /5 for CaMKII at the PSD
+  F   activated IRSp53, the model's dendritic conditions (run Rac; simulation
+      only): what we predict for Fig 5
 
 Panels C-F come from the single-voxel model (make_fig4_data.py --model single:
 one dendrite compartment and voxel, driven by the glutamate time course
@@ -139,7 +142,7 @@ def main():
     sim = {k: pd.read_csv(os.path.join(args.data, f"fig4_{k}.csv")) for k in RUNS}
 
     fig, ax = plt.subplots(3, 2, figsize=(10, 18))
-    for a, lab in zip(ax.flat, "ABCDEF"):
+    for a, lab in zip(ax.flat[1:], "BCDEF"):     # A (the schematic) is labelled with it
         a.text(-0.25, 1.05, lab, transform=a.transAxes, fontsize=28, fontweight="bold")
         a.spines[["right", "top"]].set_visible(False)
     ax[0, 0].set_axis_off()                          # A: schematic
@@ -197,25 +200,26 @@ def main():
     print(f"D Camui signal (K_T {K_T}/s, K_R {K_R}/s): RMSD {rm:.2f}, p {p:.2e}"
           f" (without translocation: RMSD {rm0:.2f}, p {p0:.2e})")
 
-    # E: Rac1-GTP and F: activated IRSp53, 30 pulses at 0.5 Hz (hatched: the 60 s train)
-    r = RUNS["Rac"]
-    t = sim["Rac"]["time"] - r["first"]
+    # E: Rac1-GTP in a spine and F: activated IRSp53 in the dendrite, 30 pulses
+    # at 0.5 Hz (hatched: the 60 s train)
+    r = RUNS["Rac_spine"]
+    t = sim["Rac_spine"]["time"] - r["first"]
     df = pd.read_csv(os.path.join(EXP, "collated_Rac_error.csv"))
     a = ax[2, 0]
     a.errorbar(df["time"], df["life"], yerr=[df["lerror"] * df["life"], df["uerror"] * df["life"]],
                color="r", label="Exp.")
-    y = norm(sim["Rac"]["Rac_GTP"])
+    y = norm(sim["Rac_spine"]["Rac_GTP"])
     a.plot(t, y, "b", label="Sim.")
     a.set_ylabel("Rac_GTP")
     rm, p = rmsd(df["time"], t, df["life"], y), pvalue(df["time"], t, df["life"], y)
-    stats(a, rm, p)
+    stats(a, rm, p, (0.3, 0.18), x=0.3)
     print(f"E Rac: RMSD {rm:.2f}, p {p:.2e}")
     a = ax[2, 1]
     act = "IRSp53_active" if "IRSp53_active" in sim["Rac"] else "cytosol"   # data before 20 Dec 2026
-    a.plot(t, norm(sim["Rac"][act]), "b", label="Sim.")
+    a.plot(sim["Rac"]["time"] - RUNS["Rac"]["first"], norm(sim["Rac"][act]), "b", label="Sim.")
     a.set_ylabel("IRSp53_act")
     for a in ax[2]:
-        a.set_xlim(0, 250)
+        a.set_xlim(0, 525)
         a.set_xlabel("time (s)")
         legend(a)
         a.add_patch(patches.Rectangle((0, 0), r["n_pulses"] / r["freq"], 0.1, lw=2, fill=None, hatch="///"))
