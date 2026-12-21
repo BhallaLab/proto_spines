@@ -82,6 +82,13 @@ Each panel is one run. The runs are 2 spines, 8 bursts (`--nb 8`):
 (Movie 3 right also works with `--nb 7`; only its first 150 frames are used. 0.25 Hz is not in
 `run_paper_grid.sh`; those runs came from `run.sh`.)
 
+**Shortcut:** `Fig5/chemistry_min_spacing_L50_100Hz/make_movie.sh` does the steps below for any
+spacing, frequency and `--nb`. `./make_movie.sh` alone prints the values used in the paper and the
+stored outcome of each (spacing, frequency) pair. `./make_movie.sh [--nb N] SP F` makes one movie,
+`SP1 F1 SP2 F2` also makes the side-by-side GIF with titles. It never simulates unless you add
+`--simulate`; without it, it needs the raw output of the run next to the scripts and stops with a
+message if that is missing. `--help` lists the other options.
+
 For each of the four runs, with `SP` and `F` from the table:
 
 ```bash
