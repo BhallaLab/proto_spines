@@ -24,6 +24,7 @@ SuppFig8_40Hz/poisson_correlations_simult/histV_*.csv
 SuppFig8_40Hz/poisson_correlations_simult/combined.csv
 *.png
 !expected_figures/*.png
+!Figures/*.png
 !SuppFig7_exp_protrusions/input_*.png
 
 # Never commit credentials
