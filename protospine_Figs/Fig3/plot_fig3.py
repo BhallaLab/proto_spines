@@ -123,10 +123,11 @@ for n in (4, 2, 1):
         a.plot(x * 1e6, y * 1e6, color=cols[n], label=f"N: {n} ({m['energy_all']:.0f} kT)")
 a.set_xlabel(r"x $\mu m$")
 a.set_ylabel(r"height $\mu m$")
-a.set_ylim(0, 0.2)                                 # room for the legend above the N = 1 peak
+tops = [l.get_ydata().max() for l in a.get_lines()]
+a.set_ylim(0, max(0.2, 1.3 * max(tops, default=0)))  # room for the legend above the N = 1 peak
 a.set_title(rf"{CONC_SHAPES:g} $\mu M$ on 20 $\mu m$", fontsize="small")
 a.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.62, 1.02), fontsize="x-small",
-         handlelength=1.2)                         # right of the N = 1 peak
+         handlelength=1.2, framealpha=0.8)          # right of the N = 1 peak
 a.spines[["right", "top"]].set_visible(False)
 
 

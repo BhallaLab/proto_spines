@@ -113,3 +113,24 @@ The data files:
    merge (fixed after Fig 2; see `../Fig2/README.md`).
 4. **Supplementary Figure 2** (`supp_merge_energy/`, energy of two merging
    spines) is not ported yet.
+
+## Parameter set v2 (k-hat 80, mu0 -6.0 kcal/mol)
+
+`make_fig3_data.py --v2` and `plot_fig3.py --v2` use `../paramset.py` v2 and
+write `data_v2/`, `Fig3_v2.png` and `*_v2.csv`. 445 jobs, run on the server
+(`--jobs 120`). Differences from v1:
+
+* Domes curve within a few hundred dimers, and most domes above ~1100 dimers
+  reach the theta 1.5 bound (200-340 nm tall, near-vertical walls).
+* A: more seeds survive: all 4 above a diagonal from 2 um at 0.2-0.3 uM to
+  0.7 um at 1 uM, and 2 below it (v1: mostly 2, with 3-4 only from 0.6 uM).
+  B: at 0.4 uM two domes have the lowest energy (v1: one).
+* F: k_agg -30 (v1 -35). At -35 the two domes (1780 dimers each) both survive
+  the halving; at -30 (1210 each) they shrink together to ~500 dimers, one is
+  lost at ~270 s and the other regrows (~530 dimers at 400 s). At -25 they are
+  lost before the cut; keeping 25% of the bulk loses both.
+* G: 0.1 uM, 0.75 um, delay 25 s (v1 0.2 uM, delay 15 s). No setting tried
+  (0.1-0.2 uM, 0.4-1.0 um, 15-50 s) gives a second spine that stays flat and
+  dissolves: once nucleated, a v2 patch curves and holds. G instead shows the
+  reverse loss: the first spine (~300 dimers) is competed out at ~176 s by the
+  second, which grows to ~840 dimers (122 nm).
