@@ -9,7 +9,8 @@
   D       0.4 uM, 0.3 um, 25 s: the second seed fails
   E       0.8 uM, 0.5 um, 5 s: the two merge; shapes just before and 5 s after
   F       a dome lost after the bulk IRSp53 is halved (COMPETE)
-  G       a second spine competed out before it forms a dome (PREDOME)
+  G       a second spine competed out before it forms a dome (PREDOME); v2: the
+          first spine is competed out by the second, seeded 25 s later
         F, G: shapes every E_SNAP s and just before the loss
   H     cytosolic IRSp53 against distance from a single spine at H_TIME
   I     the smallest spacing at which both of 2 seeds survive, over
@@ -31,10 +32,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(os.path.dirname(HERE)))
+import paramset  # noqa: E402  (--v2)
+SUFFIX = paramset.SUFFIX
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--data", default=os.path.join(HERE, "data"))
-ap.add_argument("--out", default=os.path.join(HERE, "Fig3.png"))
+ap.add_argument("--data", default=os.path.join(HERE, "data" + SUFFIX))
+ap.add_argument("--out", default=os.path.join(HERE, f"Fig3{SUFFIX}.png"))
+ap.add_argument("--v2", action="store_true", help="parameter set v2 (../paramset.py): data_v2/, Fig3_v2.png")
 ap.add_argument("--show", action="store_true")
 args = ap.parse_args()
 if not os.path.isabs(args.data):
@@ -104,7 +108,7 @@ a.set_xlabel(r"IRSp53 ($\mu M$)")
 a.set_ylabel(r"Seed spacing ($\mu m$)")
 a.set_title(f"{COUNT['ns']} seeds, t = {SETTLE + 3 * COUNT['delay'] + COUNT['extra']:.0f} s",
             fontsize="small")
-pd.DataFrame(counts, index=SPACING_A, columns=CONC_A).to_csv(os.path.join(HERE, "panelA_counts.csv"))
+pd.DataFrame(counts, index=SPACING_A, columns=CONC_A).to_csv(os.path.join(HERE, f"panelA_counts{SUFFIX}.csv"))
 
 # ------------------------------------------------------------------ B: N-spine minima
 mins = pd.read_csv(os.path.join(args.data, "analytic_minima.csv"))
@@ -243,7 +247,7 @@ a.set_xticks(np.arange(len(DELAY_I)) + 0.5, [f"{d:g}" for d in DELAY_I])
 a.set_yticks(np.arange(len(CONC_I)) + 0.5, [f"{c:g}" for c in CONC_I])
 a.set_xlabel("Time delay (s)")
 a.set_ylabel(r"Total IRSp53 ($\mu M$)")
-pd.DataFrame(ms, index=CONC_I, columns=DELAY_I).to_csv(os.path.join(HERE, "panelI_min_spacing.csv"))
+pd.DataFrame(ms, index=CONC_I, columns=DELAY_I).to_csv(os.path.join(HERE, f"panelI_min_spacing{SUFFIX}.csv"))
 
 print("Panel A (final spines; rows spacing, cols conc):")
 print(pd.DataFrame(counts, index=SPACING_A, columns=CONC_A).to_string())

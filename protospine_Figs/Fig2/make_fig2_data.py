@@ -49,9 +49,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
+import paramset  # noqa: E402  (--v2: k-hat 80, mu0 -6.0, data_v2/)
 
 # ---------------------------------------------------------------- settings
-KHAT = 40.0                                    # khat (kT) for every panel (paper: 120; Fig 1 here: 40)
+KHAT = paramset.KHAT                           # khat (kT) for every panel (paper: 120; v1 40, v2 80, as Fig 1)
+MU0 = paramset.MU0                             # kcal/mol (v1 -4.5, v2 -6.0)
 SELECT_KAGG = -40.0                            # k_agg for panels D, E, F (paper: -100; Fig 1 here: -40)
 CONC_E = [0.1, 0.3, 0.5]                       # uM, panel E   (paper: 1000, 3000, 5000 dimers)
 CONC_F = [0.2, 0.3, 0.4, 0.5, 0.7]             # uM, panel F   (paper: 2000 ... 7000 dimers)
@@ -162,7 +164,8 @@ def run_sim(job, outdir, force, quick):
     P = L.params(kagg, KHAT)
     n_tot = conc * 1e-3 * L.NA * L.v_cyt(P)        # exact (not rounded): the simulated total
     d = run_one(None, conc, 0.0, ns=1, delay=0.0, runtime=RUNTIME, dt=5e-3 if quick else 1e-3,
-                D_um2=D_CYT, khat=KHAT, k_agg=kagg, seed_n=PREFORMED * n_tot if preformed else None)
+                D_um2=D_CYT, khat=KHAT, k_agg=kagg, mu0=MU0,
+                seed_n=PREFORMED * n_tot if preformed else None)
     rows = []
     for rec in d.shape_log:
         r = dict(time=rec["time"], n_spines=len(rec["uid"]))
@@ -198,7 +201,7 @@ def run_merge(outdir, force, quick):
     t0 = time.time()
     m = MERGE
     d = run_one(None, m["conc"], m["spacing"], ns=2, delay=m["delay"], runtime=m["runtime"],
-                dt=5e-3 if quick else 1e-3, D_um2=D_CYT, khat=KHAT, k_agg=SELECT_KAGG)
+                dt=5e-3 if quick else 1e-3, D_um2=D_CYT, khat=KHAT, k_agg=SELECT_KAGG, mu0=MU0)
     rows = []
     for rec in d.shape_log:
         for i, uid in enumerate(rec["uid"]):
@@ -216,8 +219,9 @@ def main():
     ap.add_argument("--only", choices=("landscape", "sims", "merge"))
     ap.add_argument("--quick", action="store_true",
                     help="coarse landscape and dt = 5 ms in the simulations, into data_quick/")
+    ap.add_argument("--v2", action="store_true", help="parameter set v2 (../paramset.py), into data_v2/")
     a = ap.parse_args()
-    outdir = os.path.join(HERE, "data_quick" if a.quick else "data")
+    outdir = os.path.join(HERE, ("data_quick" if a.quick else "data") + paramset.SUFFIX)
     os.makedirs(outdir, exist_ok=True)
     sims = [(k, c, False) for k in SIM_KAGG for c in CONC_SIM] + [(SELECT_KAGG, c, True) for c in CONC_F]
     run = {k: a.only in (None, k) for k in ("landscape", "merge", "sims")}

@@ -19,6 +19,7 @@ Jobs
       three of them also keep a kymograph of the bound IRSp53 (KYMO)  -> C, D, E
     plus one run in which a dome is lost after the bulk is halved (COMPETE) -> F
     and one in which the second spine is lost before it forms a dome (PREDOME) -> G
+    (v2: the first spine is lost to the second instead; see PREDOME)
   * single: 1 seed, extra 60 s, CONC_H; cytosol profile at H_TIME s   -> panel H
   * analytic: the sharp-branch minimum for N = 1, 2, 4 spines on the 20 um
     dendrite, i.e. one spine per 20/N um closed segment, CONC_BC     -> B, C
@@ -49,9 +50,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
+import paramset  # noqa: E402  (--v2: k-hat 80, mu0 -6.0, data_v2/)
 
 # ---------------------------------------------------------------- settings
-KHAT = 40.0                                    # kT (paper: 120)
+KHAT = paramset.KHAT                           # kT (paper: 120; v1 40, v2 80)
+MU0 = paramset.MU0                             # kcal/mol (v1 -4.5, v2 -6.0)
 KAGG = -60.0                                   # (paper: -100)
 D_CYT = 0.4                                    # um^2/s
 SETTLE = 1.0                                   # s before the first seed
@@ -82,8 +85,20 @@ KYMO = {"D": (0.4, 25.0, 0.3), "F": (0.4, 25.0, 1.0),    # D, F: competition, 1 
 # dissolved at about 198 s, when the first spine's depletion of the bulk makes
 # it subcritical. A longer run than the grid's.
 PREDOME = dict(conc=0.2, delay=15.0, spacing=0.75, extra=215.0, tag="_long")
-COMPETE = dict(conc=0.6, delay=0.2, spacing=1.0, khat=40.0, kagg=-35.0, seed_n=1400.0,
+COMPETE = dict(conc=0.6, delay=0.2, spacing=1.0, khat=KHAT, kagg=-35.0, seed_n=1400.0,
                halve_at=150.0, halve=0.5, runtime=400.0, tag="_halve")
+if paramset.V2:
+    # k-hat 80, mu0 -6.0: at k_agg -35 the two domes (1780 dimers each) both
+    # survive the halving; at -30 (1210 each) they shrink together to ~500,
+    # then one is lost at ~270 s and the other regrows. (-25: lost before the
+    # cut; keeping 25% of the bulk: both lost.)
+    COMPETE["kagg"] = -30.0
+    # No setting tried (0.1-0.2 uM, 0.4-1.0 um, 15-50 s) gives a second spine
+    # that stays a flat patch and dissolves: a v2 patch curves within a few
+    # hundred dimers and then holds. Instead G shows the reverse loss: at
+    # 0.1 uM the first spine (~300 dimers) is competed out at ~176 s by the
+    # second, seeded 25 s later, which grows to ~840 dimers (122 nm).
+    PREDOME.update(conc=0.1, delay=25.0)
 E_SNAP = 50.0
 KYMO_HALF = 1.5                                # um either side of the centre
 # panel H: one spine, cytosol profile
@@ -132,7 +147,7 @@ def run_sim(job, outdir, force, quick):
     t_halve = ov.get("halve_at")
     d = run_one(None, conc, spacing, ns=ns, delay=delay, runtime=t_halve or runtime, settle=SETTLE,
                 dt=5e-3 if quick else 1e-3, D_um2=D_CYT, khat=ov.get("khat", KHAT),
-                k_agg=ov.get("kagg", KAGG), seed_n=ov.get("seed_n"))
+                k_agg=ov.get("kagg", KAGG), mu0=MU0, seed_n=ov.get("seed_n"))
     if t_halve:                                    # remove part of the bulk IRSp53, then go on
         d.be.set("cytosol", ov["halve"] * d.be.get("cytosol"))
         d.run(runtime)
@@ -221,8 +236,9 @@ def main():
     ap.add_argument("--only", choices=("count", "pair", "compete", "predome", "single", "analytic"))
     ap.add_argument("--quick", action="store_true",
                     help="dt = 5 ms and a coarse landscape, into data_quick/")
+    ap.add_argument("--v2", action="store_true", help="parameter set v2 (../paramset.py), into data_v2/")
     a = ap.parse_args()
-    outdir = os.path.join(HERE, "data_quick" if a.quick else "data")
+    outdir = os.path.join(HERE, ("data_quick" if a.quick else "data") + paramset.SUFFIX)
     os.makedirs(outdir, exist_ok=True)
     sims = [j for k, j in sim_jobs() if a.only in (None, k)]
     # longest first: 4-seed runs (182 s), then the pairs by delay
