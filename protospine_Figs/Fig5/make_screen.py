@@ -286,7 +286,11 @@ PRESETS = {
     # reference for B, C), correlated zone (P 0.7, jitter 100 ms) and Poisson
     # control, 20 seeds: 120 jobs, one wave on 128 cores. Screen13 runs at these
     # settings took 3.4-4.9 h; --max-wall 8 h.
-    "prod1": dict(grid=dict(kcat=[20.0, 50.0, 200.0], dimer=[2e-3], mu0=[-4.5],
+    # 22 Dec 2026: khat 80, mu0 -6.0 (paramset v2 of Figs 1-3): domes curve
+    # within a few hundred dimers (khat 40 left them flat below ~600), and mu0
+    # -6.0 keeps the nucleation threshold where khat 40, mu0 -4.5 had it. A 200 s
+    # test (seed 5) ran at the screen13 speed.
+    "prod1": dict(grid=dict(kcat=[20.0, 50.0, 200.0], dimer=[2e-3], mu0=[-6.0], khat=[80.0],
                             edge=[2.0], k71=[0.0], bfreq=[1.0], rate_um=[0.05],
                             gate_h=[2.0], krel=[0.01], khydro=[0.04], kb=[0.4], camkii=[1.0],
                             glu_tau=[0.01], burst_n=[4]),
@@ -306,11 +310,11 @@ RATE_MIN, RATE_MAX = 1e-4, 30.0      # nucleations per um of dendrite per s
 MAX_SPINES = 150                     # 3 per um: stop a run that fills the dendrite
 
 
-def nucleation_rate(mu0, edge, conc, kb=M.KB):
+def nucleation_rate(mu0, edge, conc, kb=M.KB, khat=M.KHAT):
     """Predicted nucleations per um of dendrite per s at bulk conc (mM)."""
     from protospine_2nd_order.energy import PAPER_PARAMS
     from protospine_2nd_order.nucleation import Nucleation, NucleationModel
-    P = PAPER_PARAMS["v2"].with_(khat_kT=M.KHAT, k_agg=M.KAGG, mu0_kcal=mu0)
+    P = PAPER_PARAMS["v2"].with_(khat_kT=khat, k_agg=M.KAGG, mu0_kcal=mu0)
     nm = NucleationModel(P, Nucleation(stochastic=True, edge_kT=edge), Kb=kb,
                          dend_dia=M.DIA)
     with warnings.catch_warnings():
@@ -348,9 +352,9 @@ def main():
         brows = []
         for vals in itertools.product(*bgrid.values()):
             p = dict(zip(keys, vals))
-            k = (p["mu0"], p["edge"], p["dimer"], p.get("kb", M.KB))
+            k = (p["mu0"], p["edge"], p["dimer"], p.get("kb", M.KB), p.get("khat", M.KHAT))
             if k not in cache:
-                cache[k] = nucleation_rate(p["mu0"], p["edge"], BULK_PER_DIMER * p["dimer"], k[3])
+                cache[k] = nucleation_rate(p["mu0"], p["edge"], BULK_PER_DIMER * p["dimer"], k[3], k[4])
             p["pred_rate"] = cache[k]
             p["kept"] = a.all or not pre["filter"] or RATE_MIN <= p["pred_rate"] <= RATE_MAX
             for seed in bseeds:

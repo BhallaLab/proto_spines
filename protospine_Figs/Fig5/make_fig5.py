@@ -5,10 +5,17 @@ packed with pack_screenN.bat and unpacked in runs/<screen>).
 One dataset is one (edge, camoff) slice of the screen:
   B    lifetime with Poisson input (P 0), inside the zone (C, 20-30 um) vs
        outside (NC, 5-14 and 36-45 um), at --kcat-ref; split violin
-  C    displacement between successive input bursts 0.1-2 s apart, in the
-       zone (C) and outside it (NC), correlated runs; as corr.py of the
-       paper (input statistics). The Poisson zone is drawn as an outline.
-  D-F  kymographs of one correlated run (--seed) at each of --kcats
+  C    displacement between successive input bursts 0.1-2 s apart, within
+       the zone (C) and within each NC block (NC), correlated runs at
+       --kcat-ref; histograms with fitted normals, as corr.py of the paper
+       (input statistics)
+  D-F  kymographs of one correlated run (--seed) at each of --kcats, over
+       --zoom, without the input events and the birth/end markers (the
+       standalone kymographs keep both and run from --zoom t0 to the end)
+
+Layout as the paper's all_plot.py: top row a blank column (schematic), A
+over two columns, B above C; then D-F full width, G-I in one row. Fonts
+FS = 20 pt.
   G-I  lifetime, density and area, C vs NC, correlated runs, over --kcats
 Panel A (spacing x inter-burst interval) needs its own runs and is not drawn.
 
@@ -23,7 +30,7 @@ Also writes the D-F kymographs as separate 2:1 images.
 
 Usage:
   python3 make_fig5.py runs/screen13 --edge 2.25 --camoff 7 --kcat-ref 100 \\
-      [--kcats 20 50 200] [--seed 0] [--zoom 200 900] [--out figs/fig5_e2.25.png]
+      [--kcats 20 50 200] [--seed 5] [--zoom 200 500] [--out figs/fig5_e2.25.png]
 """
 import argparse
 import os
@@ -151,9 +158,13 @@ def stars(p):
     return "n.s." if p >= 0.05 else "*" if p >= 0.01 else "**" if p >= 0.001 else "***"
 
 
+FS = 20                 # base font size (pt)
+FS_SMALL = 15           # p-values, legends
+
+
 def bracket(ax, x1, x2, y, h, text, color):
-    ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], color=color, lw=1.2, clip_on=False)
-    ax.text(0.5 * (x1 + x2), y + h, text, color=color, fontsize=7.5, ha="center", va="bottom")
+    ax.plot([x1, x1, x2, x2], [y, y + h, y + h, y], color=color, lw=1.5, clip_on=False)
+    ax.text(0.5 * (x1 + x2), y + h, text, color=color, fontsize=FS_SMALL, ha="center", va="bottom")
 
 
 def split_panel(ax, groups, ylabel, paired=False):
@@ -167,9 +178,10 @@ def split_panel(ax, groups, ylabel, paired=False):
         c, nc = np.asarray(c, float), np.asarray(nc, float)
         p = compare(c, nc, paired)
         top = max(top, np.nanmax(np.r_[c, nc, 0]))
-        txt = "n/a" if not np.isfinite(p) else f"{stars(p)}\np = {p:.1e}"
-        ax.text(i, 1.0, txt + f"\nn = {len(c)} / {len(nc)}", transform=ax.get_xaxis_transform(),
-                ha="center", va="bottom", fontsize=7.5, color=PINK)
+        txt = "n/a" if not np.isfinite(p) else f"{stars(p)}\n{p:.0e}"
+        print(f"  {ylabel}, {lab}: C vs NC p {p:.2e}, n {len(c)} / {len(nc)}")
+        ax.text(i, 1.0, txt, transform=ax.get_xaxis_transform(),
+                ha="center", va="bottom", fontsize=FS_SMALL, color=PINK)
     h = 0.03 * top
     y = 1.04 * top
     for col, j in ((C_COL, 1), (NC_DARK, 2)):
@@ -195,24 +207,39 @@ def style(ax):
 
 
 def displacements(folder, keys, lo=0.1, hi=2.0):
-    """delta x (um) between successive burst onsets lo <= dt < hi apart, in
-    the zone (C) and outside it (NC, 0-20 and 30-50 um), pooled over runs."""
+    """delta x (um) between successive burst onsets lo <= dt < hi apart,
+    within the zone (C) and within each NC block (5-14, 36-45 um; successive
+    inputs in the same block, so a jump across the zone does not count),
+    pooled over runs."""
     out = {"C": [], "NC": []}
     for k in keys:
         p = pd.read_csv(os.path.join(folder, k + "_pulses.csv"))
         p["x"] *= 1e6
         p = p.sort_values(["x", "t"])
         on = p[(p.x != p.x.shift()) | (p.t - p.t.shift() > 0.05)].sort_values("t")
-        inz = (on.x >= ZONE[0]) & (on.x < ZONE[1])
-        for reg, o in (("C", on[inz]), ("NC", on[~inz])):
+        for reg, (a, b) in [("C", ZONE)] + [("NC", r) for r in NC]:
+            o = on[(on.x >= a) & (on.x < b)]
             dt, dx = np.diff(o.t.values), np.diff(o.x.values)
             out[reg] += list(dx[(dt >= lo) & (dt < hi)])
     return out
 
 
-def letter(ax, s, x=-0.08):
-    ax.text(x, 1.06, s, transform=ax.transAxes, fontsize=16, fontweight="bold",
-            color=INK, va="bottom", ha="right")
+def hist_fit(ax, v, bins, color, label, alpha):
+    """Histogram with a fitted normal curve, as corr.py of the paper."""
+    v = np.asarray(v, float)
+    ax.hist(v, bins=bins, color=color, alpha=alpha, label=label)
+    if len(v) > 2:
+        mu, sd = stats.norm.fit(v)
+        x = np.linspace(bins[0], bins[-1], 300)
+        ax.plot(x, stats.norm.pdf(x, mu, sd) * len(v) * (bins[1] - bins[0]), color=color, lw=2.5)
+
+
+def letter(ax, s, dx=1.0, dy=0.25):
+    """Panel letter dx inches left of and dy inches above the axes' top left."""
+    from matplotlib.transforms import ScaledTranslation
+    tr = ax.transAxes + ScaledTranslation(-dx, dy, ax.figure.dpi_scale_trans)
+    ax.text(0, 1, s, transform=tr, fontsize=2 * FS - 4, fontweight="bold",
+            color=INK, va="bottom", ha="left")
 
 
 def main():
@@ -224,9 +251,9 @@ def main():
                          "IRSp53_activation.g have 1")
     ap.add_argument("--kcat-ref", type=float, required=True, help="kcat for panels B and C")
     ap.add_argument("--kcats", type=float, nargs="+", default=[20.0, 50.0, 200.0])
-    ap.add_argument("--seed", type=int, default=0, help="run shown in D-F")
+    ap.add_argument("--seed", type=int, default=5, help="run shown in D-F")
     ap.add_argument("--t0", type=float, default=200.0)
-    ap.add_argument("--zoom", type=float, nargs=2, default=(200.0, 900.0))
+    ap.add_argument("--zoom", type=float, nargs=2, default=(200.0, 500.0), help="kymograph time window (s)")
     ap.add_argument("--out")
     a = ap.parse_args()
     K.set_halo()
@@ -243,72 +270,90 @@ def main():
     life, real = per_dome(d, a.t0)
     nk = len(a.kcats)
 
-    fig = plt.figure(figsize=(16, 13 + 6.2 * nk))
-    hr = [1.0] + [1.55] * nk + [1.0]
-    gs = fig.add_gridspec(2 + nk, 3, height_ratios=hr, hspace=0.42, wspace=0.3,
-                          left=0.07, right=0.97, top=0.95, bottom=0.04)
+    plt.rcParams.update({"font.size": FS, "axes.labelsize": FS, "xtick.labelsize": FS,
+                         "ytick.labelsize": FS})
+    # layout in inches, from the top. Top row as the paper's all_plot.py: a
+    # blank column (schematic), A over two columns, B above C in the last.
+    W, L, R = 20.0, 1.5, 0.3
+    TOP, ROW0 = 1.0, 9.0
+    KYM_T, KYM_H, KYM_B = 0.7, 2.6, 1.0                   # kymograph: title, axes, x label
+    LEG_K = 0.0
+    GHI_T, GHI_H, GHI_B, LEG = 1.4, 4.0, 0.8, 0.8
+    H = TOP + ROW0 + nk * (KYM_T + KYM_H + KYM_B) + LEG_K + GHI_T + GHI_H + GHI_B + LEG
+    fig = plt.figure(figsize=(W, H))
+
+    def axes(x, y_top, w, h):
+        """Axes at x inches from the left, top y_top inches from the top."""
+        return fig.add_axes([x / W, 1 - (y_top + h) / H, w / W, h / H])
+
+    cw = (W - L - R) / 4
+    y = TOP
     summ = []
 
-    # A: not from the screen
-    axA = fig.add_subplot(gs[0, 0])
+    # A: not from the screen (the paper: spacing x inter-burst interval)
+    axA = axes(L + cw + 0.4, y + 0.8, 2 * cw - 1.2, ROW0 - 2.0)
     axA.axis("off")
     axA.text(0.0, 0.5, "A: spacing x inter-burst interval\n(separate runs; not in this screen)",
-             color=INK2, fontsize=10, va="center")
-    letter(axA, "A")
+             color=INK2, fontsize=FS, va="center")
+    letter(axA, "A", dx=0.0)
+
+    # B above C, each as tall as wide (the paper: ef_spec in the last column)
+    bx, bw = L + 3 * cw + 0.6, cw - 0.6
+    bh = 2.9
+    axB = axes(bx, y + 0.9, bw, bh)
+    axC = axes(bx, y + 0.9 + bh + 1.9, bw, bh)
 
     # B: Poisson input, C vs NC lifetime at kcat-ref
-    axB = fig.add_subplot(gs[0, 1])
     kp = pois[np.isclose(pois.kcat, a.kcat_ref)].key
     lb = life[life.key.isin(kp)]
-    split_panel(axB, [(f"Poisson input\nkcat {a.kcat_ref:g}", lb.life[lb.region == "C"],
+    split_panel(axB, [(f"Poisson, kcat {a.kcat_ref:g}", lb.life[lb.region == "C"],
                        lb.life[lb.region == "NC"])], "lifetime (s)")
-    letter(axB, "B")
+    letter(axB, "B", dx=1.4, dy=0.6)
     summ.append(f"B: Poisson kcat {a.kcat_ref:g}: life median C {lb.life[lb.region == 'C'].median():.0f} s, "
                 f"NC {lb.life[lb.region == 'NC'].median():.0f} s (n {(lb.region == 'C').sum()}/{(lb.region == 'NC').sum()})")
 
-    # C: input displacement
-    axC = fig.add_subplot(gs[0, 2])
+    # C: input displacement, correlated runs
     kc = corr[np.isclose(corr.kcat, a.kcat_ref)].key
     dc = displacements(a.folder, kc)
-    dp = displacements(a.folder, pois[np.isclose(pois.kcat, a.kcat_ref)].key)
-    bins = np.arange(-50, 51, 2)
-    axC.hist(dc["C"], bins=bins, color=C_COL, alpha=0.8, label="C (correlated zone)")
-    axC.hist(dc["NC"], bins=bins, color=NC_COL, alpha=0.5, label="NC")
-    axC.hist(dp["C"], bins=bins, histtype="step", color=INK, lw=1.2, label="zone, Poisson input")
-    axC.set_xlabel("δx between successive inputs 0.1-2 s apart (µm)", color=INK)
+    bins = np.arange(-10, 10.5, 1.0)
+    hist_fit(axC, dc["C"], bins, C_COL, "C", 0.8)
+    hist_fit(axC, dc["NC"], bins, NC_COL, "NC", 0.5)
+    axC.set_xlabel("δx (µm)", color=INK)
     axC.set_ylabel("count", color=INK)
-    axC.legend(frameon=False, fontsize=8, loc="upper right")
     style(axC)
-    letter(axC, "C")
+    letter(axC, "C", dx=1.4, dy=0.3)
     summ.append(f"C: |dx| median C {np.median(np.abs(dc['C'])):.1f} um (n {len(dc['C'])}), "
-                f"NC {np.median(np.abs(dc['NC'])):.1f} um (n {len(dc['NC'])}), "
-                f"Poisson zone {np.median(np.abs(dp['C'])):.1f} um (n {len(dp['C'])})")
+                f"NC {np.median(np.abs(dc['NC'])):.1f} um (n {len(dc['NC'])})")
+    y += ROW0
 
-    # D-F: kymographs
+    # D-F: kymographs, full width with a colour bar
     for i, kc_ in enumerate(a.kcats):
-        ax = fig.add_subplot(gs[1 + i, :])
+        ax = axes(L, y + KYM_T, W - L - R - 2.2, KYM_H)
+        cax = axes(W - R - 1.9, y + KYM_T, 0.25, KYM_H)
+        y += KYM_T + KYM_H + KYM_B
         r = corr[np.isclose(corr.kcat, kc_) & (corr.seed == a.seed)]
-        letter(ax, "DEFGHIJ"[i], x=-0.02)
+        letter(ax, "DEFGHIJ"[i], dx=1.3, dy=0.15)
         if r.empty:
             ax.axis("off")
+            cax.axis("off")
             continue
         run = r.key.iloc[0]
         tr, dd = K.load_run(a.folder, run)
         ev = K.zone_events(a.folder, run, ZONE)
         shade = [(ZONE[0], ZONE[1], C_COL)] + [(x0, x1, NC_COL) for x0, x1 in NC]
-        im = K.panel(ax, tr, dd, *a.zoom, 22, ZONE, "", ev, shade=shade)
-        n_real = (dd.life >= MIN_LIFE).sum()
-        ax.set_title(f"Tiam kcat {kc_:g} /s, correlated zone (P 0.7, jitter 100 ms), seed {a.seed}:  "
-                     f"{n_real} domes (life ≥ {MIN_LIFE:g} s)", loc="left", fontsize=10, color=INK)
-        cb = fig.colorbar(im, ax=ax, shrink=0.85, pad=0.01)
-        cb.set_label("dimers in the dome", color=INK)
+        im = K.panel(ax, tr, dd, *a.zoom, 30, ZONE, "", (), shade=shade, markers=False)
+        n_real = ((dd.life >= MIN_LIFE) & (dd.birth <= a.zoom[1]) & (dd["last"] >= a.zoom[0])).sum()
+        ax.set_title(f"kcat {kc_:g} /s: {n_real} domes in {a.zoom[0]:g}-{a.zoom[1]:g} s",
+                     loc="left", fontsize=FS, color=INK)
+        cb = fig.colorbar(im, cax=cax)
+        cb.set_label("dimers", color=INK)
         cb.outline.set_edgecolor(INK2)
-        if i == nk - 1:
-            h, l = ax.get_legend_handles_labels()
-            ax.legend(h, l, loc="upper left", bbox_to_anchor=(0, -0.13), ncol=4, frameon=False, fontsize=9)
-        K.standalone(tr, dd, run, a.zoom, ZONE, ev,
-                     out.replace(".png", f"_kymo_kcat{kc_:g}.png"),
-                     title=f"{run}  (Fig 5 {'DEF'[i] if i < 3 else ''}, kcat {kc_:g})")
+        with plt.rc_context({k: matplotlib.rcParamsDefault[k] for k in
+                             ("font.size", "axes.labelsize", "xtick.labelsize", "ytick.labelsize")}):
+            K.standalone(tr, dd, run, (a.zoom[0], r.t_end.iloc[0]), ZONE, ev,
+                         out.replace(".png", f"_kymo_kcat{kc_:g}.png"),
+                         title=f"{run}  (Fig 5 {'DEF'[i] if i < 3 else ''}, kcat {kc_:g})")
+    y += LEG_K
 
     # G-I: lifetime, density, area over kcat, correlated runs
     groups_l, groups_d, groups_a = [], [], []
@@ -325,19 +370,23 @@ def main():
                     f"{l_.life[l_.region == 'NC'].median():.0f} s; density C {de.C.mean():.2f} / NC "
                     f"{de.NC.mean():.2f} /um; area C {r_.area[r_.region == 'C'].median():.3f} / NC "
                     f"{r_.area[r_.region == 'NC'].median():.3f} um2")
-    for j, (g, yl, pr, L) in enumerate(((groups_l, "lifetime (s)", False, "G"),
-                                         (groups_d, "density (domes / µm)", True, "H"),
-                                         (groups_a, "area (µm²)", False, "I"))):
-        ax = fig.add_subplot(gs[1 + nk, j])
+    gw = (W - L - R) / 3
+    for j, (g, yl, pr) in enumerate(((groups_l, "lifetime (s)", False),
+                                     (groups_d, "density (/µm)", True),
+                                     (groups_a, "area (µm²)", False))):
+        ax = axes(L + j * gw, y + GHI_T, gw - 1.5, GHI_H)
         split_panel(ax, g, yl, paired=pr)
-        letter(ax, "GHI"[j] if nk == 3 else L)
+        ax.set_xticks(range(len(g)), [f"{k:g}" for k in a.kcats])
+        ax.set_xlabel("Tiam kcat (/s)", color=INK)
+        letter(ax, "GHI"[j] if nk == 3 else "GHIJKL"[j], dx=1.3, dy=1.0)
     fig.legend(handles=[matplotlib.patches.Patch(color=C_COL, label="C: correlated zone 20-30 µm"),
                         matplotlib.patches.Patch(color=NC_COL, label="NC: 5-14 and 36-45 µm")],
-               loc="lower center", ncol=2, frameon=False, fontsize=10)
-    fig.suptitle(f"Fig 5 from {a.folder}: edge {a.edge:g} kT"
-                 + (f", camoff x{a.camoff:g}" if a.camoff is not None else "") + "; B and C at kcat "
-                 f"{a.kcat_ref:g}; analysis from {a.t0:g} s; domes with life ≥ {MIN_LIFE:g} s",
-                 fontsize=11, color=INK2, x=0.07, ha="left")
+               loc="lower center", ncol=2, frameon=False, fontsize=FS)
+    fig.text(L / W, 1 - 0.35 / H, f"Fig 5 from {a.folder}: edge {a.edge:g} kT"
+             + (f", camoff x{a.camoff:g}" if a.camoff is not None else "") + f"; B and C at kcat "
+             f"{a.kcat_ref:g}; D-F seed {a.seed}, correlated zone (P 0.7, jitter 100 ms); analysis "
+             f"from {a.t0:g} s; domes with life ≥ {MIN_LIFE:g} s",
+             fontsize=FS_SMALL, color=INK2, ha="left", va="top")
     fig.savefig(out, dpi=110)
     print(out)
     print("\n".join(summ))

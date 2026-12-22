@@ -34,10 +34,11 @@ DOMES = matplotlib.colormaps["cividis"]
 HALO = None                     # set in main (needs matplotlib.patheffects)
 
 
-def panel(ax, tr, d, t0, t1, ms, zone, title, events=(), shade=()):
+def panel(ax, tr, d, t0, t1, ms, zone, title, events=(), shade=(), markers=True):
     """Position across, time up. Each dome is drawn at its true base width
     (2 r_base) over each sampling interval, shaded by its number of dimers.
-    shade: (x0, x1, colour) regions, tinted and marked by a bar on the axis."""
+    shade: (x0, x1, colour) regions, tinted and marked by a bar on the axis.
+    markers: draw the birth and end markers."""
     from matplotlib.collections import PolyCollection
     from matplotlib.cm import ScalarMappable
     from matplotlib.colors import Normalize
@@ -60,7 +61,7 @@ def panel(ax, tr, d, t0, t1, ms, zone, title, events=(), shade=()):
     ev = [e for e in events if t0 <= e <= t1]
     if ev:
         ax.hlines(ev, zone[0], zone[1], color=EVENT, lw=2.0, zorder=2.5, label="correlated event (>= 5 synapses in 0.5 s)")
-    real = d[(d.life >= MIN_LIFE)]
+    real = d[(d.life >= MIN_LIFE)] if markers else d.iloc[:0]
     b = real[(real.birth >= t0) & (real.birth <= t1)]
     ax.scatter(b.x_birth, b.birth, s=ms, marker="o", facecolor="none", edgecolor=BIRTH, lw=1.2,
                label="birth", zorder=3, path_effects=HALO)

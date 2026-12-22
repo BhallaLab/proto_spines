@@ -501,7 +501,10 @@ Checks (old MOOSE 4.0.0.dev20261008):
 
 `python3 make_screen.py --name prod1`: 120 jobs, 900 s each, with
 IRSp53_activation.g (no --pp1/--camoff). Edge 2.0 kT; Tiam kcat 20, 50, 200
-(panels D-I; 50 is the reference for B and C); zone correlated (P 0.7,
+(panels D-I; 50 is the reference for B and C); k-hat 80 kT and mu0 -6.0
+kcal/mol (rebuilt 22 Dec 2026; the parameter set v2 of Figs 1-3: domes curve
+within a few hundred dimers, and the nucleation threshold is as at k-hat 40,
+mu0 -4.5); zone correlated (P 0.7,
 jitter 100 ms) or Poisson (P 0); seeds 0-19. Otherwise as screen13: 4 pulses
 per burst at 100 Hz, 8000 molecules, --glu-tau 0.01, 0.05 bursts/s per
 synapse and per um, camkii 1, Kb 0.4, khydro 0.04, krel 0.01, gate_h 2. One
