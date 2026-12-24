@@ -13,11 +13,15 @@ One dataset is one (edge, camoff) slice of the screen:
        --zoom, without the input events and the birth/end markers (the
        standalone kymographs keep both and run from --zoom t0 to the end)
 
-Layout as the paper's all_plot.py: top row a blank column (schematic), A
-over two columns, B above C; then D-F full width, G-I in one row. Fonts
+Layout: top row in three columns, A's outcome key and A's heatmap in the
+first two, B above C in the third; then D-F full width, G-I in one row. Fonts
 FS = 20 pt.
   G-I  lifetime, density and area, C vs NC, correlated runs, over --kcats
-Panel A (spacing x inter-burst interval) needs its own runs and is not drawn.
+  A    pair screen (--pair, make_pairA_screen.py pairA3): spine 1 pre-seeded
+       with no input; site 2 gets 2/4/8 bursts at 0.2-4 s intervals and an
+       infusion + 15-dimer nucleus. Outcome at --pair-t (one spine: spine 1
+       or spine 2, both, merged, none) by spacing x inter-burst interval, at
+       --pair-nb bursts (make_fig5A.py draws it alone, with lifetimes)
 
 Selection: domes that lived >= 5 s (MIN_LIFE). Lifetime: domes born in
 [t0, T - 150 s] that ended (t0 = 200 s skips the warm-up of active IRSp53).
@@ -158,8 +162,9 @@ def stars(p):
     return "n.s." if p >= 0.05 else "*" if p >= 0.01 else "**" if p >= 0.001 else "***"
 
 
-FS = 20                 # base font size (pt)
-FS_SMALL = 15           # p-values, legends
+FS = 30                 # base font size (pt)
+FS_SMALL = 22           # p-values, legends
+FS_LETTER = 36          # panel letters
 
 
 def bracket(ax, x1, x2, y, h, text, color):
@@ -184,13 +189,12 @@ def split_panel(ax, groups, ylabel, paired=False):
                 ha="center", va="bottom", fontsize=FS_SMALL, color=PINK)
     h = 0.03 * top
     y = 1.04 * top
-    for col, j in ((C_COL, 1), (NC_DARK, 2)):
+    for col, j in ((C_COL, 1), (NC_DARK, 2)):           # each bracket on its own level
         for i in range(len(groups) - 1):
             p = compare(groups[i][j], groups[i + 1][j], paired)
             lab = stars(p) + ("" if not np.isfinite(p) else f" ({p:.0e})")
             bracket(ax, i + (-0.12 if j == 1 else 0.12), i + 1 + (-0.12 if j == 1 else 0.12), y, h, lab, col)
-            y += 0.09 * top if i == len(groups) - 2 else 0
-        y += 0.0
+            y += 0.14 * top
     ax.set_xticks(range(len(groups)), [g[0] for g in groups])
     ax.set_xlim(-0.6, len(groups) - 0.4)
     ax.set_ylim(0, y + 0.06 * top if len(groups) > 1 else 1.08 * top)
@@ -206,40 +210,68 @@ def style(ax):
     ax.tick_params(colors=INK2)
 
 
-def displacements(folder, keys, lo=0.1, hi=2.0):
-    """delta x (um) between successive burst onsets lo <= dt < hi apart,
-    within the zone (C) and within each NC block (5-14, 36-45 um; successive
-    inputs in the same block, so a jump across the zone does not count),
-    pooled over runs."""
+def intervals(folder, keys):
+    """Intervals (s) between successive burst onsets (any synapse) within the
+    zone (C) and within each NC block (5-14, 36-45 um), pooled over runs; and
+    each region's mean burst rate (/s) for the Poisson expectation."""
     out = {"C": [], "NC": []}
+    rate = {"C": [], "NC": []}
     for k in keys:
         p = pd.read_csv(os.path.join(folder, k + "_pulses.csv"))
         p["x"] *= 1e6
         p = p.sort_values(["x", "t"])
         on = p[(p.x != p.x.shift()) | (p.t - p.t.shift() > 0.05)].sort_values("t")
         for reg, (a, b) in [("C", ZONE)] + [("NC", r) for r in NC]:
-            o = on[(on.x >= a) & (on.x < b)]
-            dt, dx = np.diff(o.t.values), np.diff(o.x.values)
-            out[reg] += list(dx[(dt >= lo) & (dt < hi)])
-    return out
-
-
-def hist_fit(ax, v, bins, color, label, alpha):
-    """Histogram with a fitted normal curve, as corr.py of the paper."""
-    v = np.asarray(v, float)
-    ax.hist(v, bins=bins, color=color, alpha=alpha, label=label)
-    if len(v) > 2:
-        mu, sd = stats.norm.fit(v)
-        x = np.linspace(bins[0], bins[-1], 300)
-        ax.plot(x, stats.norm.pdf(x, mu, sd) * len(v) * (bins[1] - bins[0]), color=color, lw=2.5)
+            o = on[(on.x >= a) & (on.x < b)].t.values
+            if len(o) > 1:
+                out[reg] += list(np.diff(o))
+                rate[reg].append((len(o) - 1) / (o[-1] - o[0]))
+    return out, {r: float(np.mean(v)) for r, v in rate.items()}
 
 
 def letter(ax, s, dx=1.0, dy=0.25):
     """Panel letter dx inches left of and dy inches above the axes' top left."""
     from matplotlib.transforms import ScaledTranslation
     tr = ax.transAxes + ScaledTranslation(-dx, dy, ax.figure.dpi_scale_trans)
-    ax.text(0, 1, s, transform=tr, fontsize=2 * FS - 4, fontweight="bold",
+    ax.text(0, 1, s, transform=tr, fontsize=FS_LETTER, fontweight="bold",
             color=INK, va="bottom", ha="left")
+
+
+# ------------------------------------------------------------------ panel A
+def pair_lifetimes(folder):
+    """As pair_lifetimes_one, over one folder or a list of them (e.g. pairA3
+    and its double-resolution fill-in pairA4)."""
+    if isinstance(folder, (list, tuple)):
+        return pd.concat([pair_lifetimes_one(f) for f in folder], ignore_index=True)
+    return pair_lifetimes_one(folder)
+
+
+def pair_lifetimes_one(folder):
+    """One row per pair run (params.csv of make_pairA_screen.py): end time of
+    spine 1 (uid 0) and spine 2 (uid 1), how each ended, and spine 2's birth.
+    A dome still present at the end has end NaN and reason 'alive'."""
+    P = pd.read_csv(os.path.join(folder, "params.csv"))
+    rows = []
+    for tag in P.tag:
+        e = pd.read_csv(os.path.join(folder, tag + "events.csv"))
+        ends = e[e.event.isin(["dissolution", "drop"])].sort_values("time")
+        nuc = e[(e.event == "nucleation") & (e.ok == True)].sort_values("time")   # noqa: E712
+        r = dict(tag=tag, born2=float(nuc.time.iloc[1]) if len(nuc) > 1 else np.nan,
+                 t_end=float(pd.read_csv(os.path.join(folder, tag + "shapeTimes.csv")).iloc[-1, -1])
+                 if os.path.exists(os.path.join(folder, tag + "shapeTimes.csv")) else np.nan)
+        for u in (0, 1):
+            x = ends[ends.uid == u]
+            r[f"end{u}"] = float(x.time.iloc[0]) if len(x) else np.nan
+            r[f"why{u}"] = x.reason.iloc[0] if len(x) else "alive"
+        rows.append(r)
+    return P.merge(pd.DataFrame(rows), on="tag")
+
+
+def pair_outcome(r, t):
+    a1, a2 = not r.end0 <= t, not r.end1 <= t
+    if r.why1 == "absorbed" and r.end1 <= t:
+        return "merged" if a1 else "none"          # the merged dome is uid 0
+    return {(1, 1): "both", (1, 0): "site1", (0, 1): "site2", (0, 0): "none"}[(a1, a2)]
 
 
 def main():
@@ -255,6 +287,15 @@ def main():
     ap.add_argument("--t0", type=float, default=200.0)
     ap.add_argument("--zoom", type=float, nargs=2, default=(200.0, 500.0), help="kymograph time window (s)")
     ap.add_argument("--out")
+    ap.add_argument("--pair", nargs="*",
+                    default=[os.path.join(HERE, "runs", "pairA4" if os.path.exists(
+                        os.path.join(HERE, "runs", "pairA4", "pairA_summary.csv")) else "pairA3")],
+                    help="panel A: pair screen folder(s) (make_pairA_screen.py); none to leave A blank")
+    ap.add_argument("--pair-kb", type=float, default=0.005, help="panel A background Kb")
+    ap.add_argument("--pair-vary", nargs="*", default=["vary0=inf150", "vary1=it5"],
+                    help="panel A: params.csv column=value selections")
+    ap.add_argument("--pair-t", type=float, default=85.0, help="panel A outcome time (s)")
+    ap.add_argument("--pair-nb", type=int, default=8, help="panel A: site 2 bursts")
     a = ap.parse_args()
     K.set_halo()
     s, d = load(a.folder)
@@ -274,65 +315,96 @@ def main():
                          "ytick.labelsize": FS})
     # layout in inches, from the top. Top row as the paper's all_plot.py: a
     # blank column (schematic), A over two columns, B above C in the last.
-    W, L, R = 20.0, 1.5, 0.3
-    TOP, ROW0 = 1.0, 9.0
-    KYM_T, KYM_H, KYM_B = 0.7, 2.6, 1.0                   # kymograph: title, axes, x label
+    W, L, R = 20.0, 2.2, 0.3
+    TOP, ROW0 = 0.4, 10.2
+    KYM_T, KYM_H, KYM_B = 0.7, 2.6, 0.55                  # kymograph: title, axes, tick labels
+    KYM_XL = 0.65                                         # x label, under F only
+    KYM_LAB = 0.6                                         # region names above D
     LEG_K = 0.0
-    GHI_T, GHI_H, GHI_B, LEG = 1.4, 4.0, 0.8, 0.8
-    H = TOP + ROW0 + nk * (KYM_T + KYM_H + KYM_B) + LEG_K + GHI_T + GHI_H + GHI_B + LEG
+    GHI_T, GHI_H, GHI_B, LEG = 1.6, 5.0, 1.2, 1.1
+    H = TOP + ROW0 + KYM_LAB + nk * (KYM_T + KYM_H + KYM_B) + KYM_XL + LEG_K + GHI_T + GHI_H + GHI_B + LEG
     fig = plt.figure(figsize=(W, H))
 
     def axes(x, y_top, w, h):
         """Axes at x inches from the left, top y_top inches from the top."""
         return fig.add_axes([x / W, 1 - (y_top + h) / H, w / W, h / H])
 
-    cw = (W - L - R) / 4
+    c3 = (W - L - R) / 3                # top row: three equal columns
     y = TOP
     summ = []
 
-    # A: not from the screen (the paper: spacing x inter-burst interval)
-    axA = axes(L + cw + 0.4, y + 0.8, 2 * cw - 1.2, ROW0 - 2.0)
-    axA.axis("off")
-    axA.text(0.0, 0.5, "A: spacing x inter-burst interval\n(separate runs; not in this screen)",
-             color=INK2, fontsize=FS, va="center")
-    letter(axA, "A", dx=0.0)
+    # A: a pair screen (pre-seeded spine 1, input + infusion at site 2):
+    # outcome cartoons (the key) in the first column, the outcome heatmap
+    # (spacing x inter-burst interval) in the second
+    import make_fig5A as FA
+    # cartoons narrow, the heatmap over the rest of the two columns and the
+    # full height of the row (title above, rotated tick labels below)
+    cart_w = 4.6
+    hx, h_top = 0.4 + cart_w + 2.0, y + 1.0
+    h_h = ROW0 - 1.0 - 1.75                              # leave room for rotated ticks + label
+    axh = axes(hx, h_top, L + 2 * c3 - 0.4 - hx, h_h)
+    axc = axes(0.4, y + 0.3, cart_w, h_top + h_h - (y + 0.3))   # last box ends with the heatmap
+    FA.FS = FS
+    if a.pair:
+        summ.append(FA.draw_outcome(axh, a.pair, a.pair_kb,
+                                    dict(kv.split("=", 1) for kv in a.pair_vary), a.pair_t, a.pair_nb))
+        FA.cartoons(axc, keys=("site1", "site2", "both", "merged"))
+    else:
+        axh.axis("off")
+        axc.axis("off")
+    letter(axc, "A", dx=0.3, dy=0.0)
 
-    # B above C, each as tall as wide (the paper: ef_spec in the last column)
-    bx, bw = L + 3 * cw + 0.6, cw - 0.6
-    bh = 2.9
-    axB = axes(bx, y + 0.9, bw, bh)
-    axC = axes(bx, y + 0.9 + bh + 1.9, bw, bh)
+    # B above C in the third column (the upper and lower halves)
+    bx, bw = L + 2 * c3 + 1.4, c3 - 1.6
+    bh = 3.1
+    axB = axes(bx, y + 1.0, bw, bh)
+    axC = axes(bx, h_top + h_h - bh, bw, bh)           # x axis level with the heatmap's bottom
 
     # B: Poisson input, C vs NC lifetime at kcat-ref
     kp = pois[np.isclose(pois.kcat, a.kcat_ref)].key
     lb = life[life.key.isin(kp)]
     split_panel(axB, [(f"Poisson, kcat {a.kcat_ref:g}", lb.life[lb.region == "C"],
                        lb.life[lb.region == "NC"])], "lifetime (s)")
-    letter(axB, "B", dx=1.4, dy=0.6)
+    axB.legend(handles=[matplotlib.patches.Patch(color=C_COL, label="C"),
+                        matplotlib.patches.Patch(color=NC_COL, label="NC")],
+               frameon=False, fontsize=FS_SMALL, labelcolor=INK, loc="upper left",
+               bbox_to_anchor=(-0.02, 1.0), handlelength=1.0)
+    letter(axB, "B", dx=1.6, dy=0.7)                    # level with A's letter
     summ.append(f"B: Poisson kcat {a.kcat_ref:g}: life median C {lb.life[lb.region == 'C'].median():.0f} s, "
                 f"NC {lb.life[lb.region == 'NC'].median():.0f} s (n {(lb.region == 'C').sum()}/{(lb.region == 'NC').sum()})")
 
-    # C: input displacement, correlated runs
+    # C: inter-burst intervals, correlated runs. Within an event the bursts at
+    # the zone's synapses come within ~0.1 s (jitter), which shows as an excess
+    # of short intervals in C; NC is close to Poisson (summary line).
     kc = corr[np.isclose(corr.kcat, a.kcat_ref)].key
-    dc = displacements(a.folder, kc)
-    bins = np.arange(-10, 10.5, 1.0)
-    hist_fit(axC, dc["C"], bins, C_COL, "C", 0.8)
-    hist_fit(axC, dc["NC"], bins, NC_COL, "NC", 0.5)
-    axC.set_xlabel("δx (µm)", color=INK)
-    axC.set_ylabel("count", color=INK)
+    di, rt = intervals(a.folder, kc)
+    bins = np.arange(0.0, 2.0 + 1e-9, 0.05)
+    for reg, col, al in (("C", C_COL, 0.8), ("NC", NC_COL, 0.5)):
+        v = np.asarray(di[reg])                # density over all intervals, not just those < 2 s
+        axC.hist(v, bins=bins, weights=np.full(len(v), 1.0 / (len(v) * (bins[1] - bins[0]))),
+                 color=col, alpha=al, label=reg)
+    axC.set_xlim(0, 2)
+    axC.set_yscale("log")
+    axC.set_ylim(0.05, 20)
+    axC.set_xlabel("inter-burst interval (s)", color=INK)
+    axC.set_ylabel("density (1/s)", color=INK)
+    axC.legend(frameon=False, fontsize=FS - 2, labelcolor=INK)
     style(axC)
-    letter(axC, "C", dx=1.4, dy=0.3)
-    summ.append(f"C: |dx| median C {np.median(np.abs(dc['C'])):.1f} um (n {len(dc['C'])}), "
-                f"NC {np.median(np.abs(dc['NC'])):.1f} um (n {len(dc['NC'])})")
-    y += ROW0
+    letter(axC, "C", dx=1.6, dy=0.3)
+    fC = {r: np.mean(np.asarray(di[r]) < 0.1) for r in di}
+    summ.append(f"C: intervals < 0.1 s: C {100 * fC['C']:.0f}% (n {len(di['C'])}, rate {rt['C']:.2f}/s; "
+                f"Poisson {100 * (1 - np.exp(-0.1 * rt['C'])):.0f}%), NC {100 * fC['NC']:.0f}% "
+                f"(n {len(di['NC'])}, rate {rt['NC']:.2f}/s; Poisson {100 * (1 - np.exp(-0.1 * rt['NC'])):.0f}%)")
+    y += ROW0 + KYM_LAB
 
-    # D-F: kymographs, full width with a colour bar
+    # D-F: kymographs, full width with a colour bar, 5-45 um (the C and NC
+    # regions); the region names above D
     for i, kc_ in enumerate(a.kcats):
         ax = axes(L, y + KYM_T, W - L - R - 2.2, KYM_H)
         cax = axes(W - R - 1.9, y + KYM_T, 0.25, KYM_H)
-        y += KYM_T + KYM_H + KYM_B
+        y += KYM_T + KYM_H + KYM_B + (KYM_XL if i == nk - 1 else 0.0)
         r = corr[np.isclose(corr.kcat, kc_) & (corr.seed == a.seed)]
-        letter(ax, "DEFGHIJ"[i], dx=1.3, dy=0.15)
+        letter(ax, "DEFGHIJ"[i], dx=1.9, dy=0.15)
         if r.empty:
             ax.axis("off")
             cax.axis("off")
@@ -343,8 +415,18 @@ def main():
         shade = [(ZONE[0], ZONE[1], C_COL)] + [(x0, x1, NC_COL) for x0, x1 in NC]
         im = K.panel(ax, tr, dd, *a.zoom, 30, ZONE, "", (), shade=shade, markers=False)
         n_real = ((dd.life >= MIN_LIFE) & (dd.birth <= a.zoom[1]) & (dd["last"] >= a.zoom[0])).sum()
-        ax.set_title(f"kcat {kc_:g} /s: {n_real} domes in {a.zoom[0]:g}-{a.zoom[1]:g} s",
-                     loc="left", fontsize=FS, color=INK)
+        ax.set_xlim(NC[0][0], NC[1][1])
+        ax.set_title(f"kcat={kc_:g}/s", loc="left", fontsize=FS, color=INK)
+        if i < nk - 1:
+            ax.set_xlabel("")                            # position label under the last only
+        summ.append(f"D-F kcat {kc_:g}: {n_real} domes in {a.zoom[0]:g}-{a.zoom[1]:g} s")
+        if i == 0:
+            from matplotlib.transforms import blended_transform_factory
+            tb = blended_transform_factory(ax.transData, ax.transAxes)
+            for (x0_, x1_), lab_, col_ in ((NC[0], "Non-Correl", NC_COL), (ZONE, "Correl", C_COL),
+                                            (NC[1], "Non-Correl", NC_COL)):
+                ax.text(0.5 * (x0_ + x1_), 1.0 + (KYM_T + 0.15) / KYM_H, lab_, transform=tb,
+                        ha="center", va="bottom", fontsize=FS, color=col_, fontweight="bold")
         cb = fig.colorbar(im, cax=cax)
         cb.set_label("dimers", color=INK)
         cb.outline.set_edgecolor(INK2)
@@ -374,19 +456,14 @@ def main():
     for j, (g, yl, pr) in enumerate(((groups_l, "lifetime (s)", False),
                                      (groups_d, "density (/µm)", True),
                                      (groups_a, "area (µm²)", False))):
-        ax = axes(L + j * gw, y + GHI_T, gw - 1.5, GHI_H)
+        ax = axes(L + j * gw, y + GHI_T, gw - 1.8, GHI_H)
         split_panel(ax, g, yl, paired=pr)
         ax.set_xticks(range(len(g)), [f"{k:g}" for k in a.kcats])
         ax.set_xlabel("Tiam kcat (/s)", color=INK)
-        letter(ax, "GHI"[j] if nk == 3 else "GHIJKL"[j], dx=1.3, dy=1.0)
-    fig.legend(handles=[matplotlib.patches.Patch(color=C_COL, label="C: correlated zone 20-30 µm"),
-                        matplotlib.patches.Patch(color=NC_COL, label="NC: 5-14 and 36-45 µm")],
+        letter(ax, "GHI"[j] if nk == 3 else "GHIJKL"[j], dx=1.9, dy=1.0)
+    fig.legend(handles=[matplotlib.patches.Patch(color=C_COL, label="C: Correlated"),
+                        matplotlib.patches.Patch(color=NC_COL, label="NC: Non-correlated")],
                loc="lower center", ncol=2, frameon=False, fontsize=FS)
-    fig.text(L / W, 1 - 0.35 / H, f"Fig 5 from {a.folder}: edge {a.edge:g} kT"
-             + (f", camoff x{a.camoff:g}" if a.camoff is not None else "") + f"; B and C at kcat "
-             f"{a.kcat_ref:g}; D-F seed {a.seed}, correlated zone (P 0.7, jitter 100 ms); analysis "
-             f"from {a.t0:g} s; domes with life ≥ {MIN_LIFE:g} s",
-             fontsize=FS_SMALL, color=INK2, ha="left", va="top")
     fig.savefig(out, dpi=110)
     print(out)
     print("\n".join(summ))

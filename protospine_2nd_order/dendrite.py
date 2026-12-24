@@ -112,6 +112,13 @@ class Dendrite:
         self._next_uid = 0
         self._last_update = -np.inf
         self.n_merges = 0
+        # bulk a pre-formed seed (SpineSeed.n) is taken from: "cytosol" (active
+        # Rac_GTP.IRSp53, the default) or "inactive" (IRSp53 + Rac_GDP, one each
+        # per bound dimer, so IRSp53 and Rac are both conserved)
+        self.seed_pool = "cytosol"
+        # timed actions: (time, fn) pairs; fn(self) is called once, at the
+        # first step whose start time is past `time` (e.g. a local infusion)
+        self.actions = []
         self.shape_log = []        # one dict per shape update
         self.field_log = {"t": [], "cytosol": [], "membrane": [], "mem_gdp": []}
         self.be.set_rate("unbind", Kb)
@@ -136,10 +143,15 @@ class Dendrite:
         if not preformed:
             n = self.nucm.nucleus_size(c_loc)
         rec = dict(time=be.t, location=(i + 0.5) * be.diffL, conc=c_loc, n=n, kind=kind, ok=False)
-        if n is None or (preformed and cyt.sum() < n):
+        from_inactive = preformed and self.seed_pool == "inactive"
+        src = [be.get("inactive"), be.get("rac_gdp")] if from_inactive else [cyt]
+        if n is None or (preformed and min(a.sum() for a in src) < n):
             self.nucleation_log.append(rec)
             return None
-        if preformed:
+        if from_inactive:
+            for name, a in zip(("inactive", "rac_gdp"), src):
+                be.set(name, a * (1.0 - n / a.sum()))
+        elif preformed:
             cyt = cyt * (1.0 - n / cyt.sum())
             c_loc = cyt[i] / (NA * be.vox_vol)
         else:
@@ -445,6 +457,10 @@ class Dendrite:
             while self.seeds and t > self.seeds[0].time:
                 sd = self.seeds.pop(0)
                 self.nucleate(sd.location, "seed" if sd.n is None else "preformed", n=sd.n)
+            while self.actions and t > min(a[0] for a in self.actions):
+                act = min(self.actions, key=lambda a: a[0])
+                self.actions.remove(act)
+                act[1](self)
             if self.nucleation.stochastic:
                 self._stochastic_nucleation(self.record_dt)
             self._apply_sources(t)

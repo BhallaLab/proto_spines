@@ -495,6 +495,26 @@ def pair_pattern(spacing, freq, nb=8, first=1.0):
     return pulses, dict(seeds=sites, stim_t=times)
 
 
+def prepair_pattern(spacing, freq, nb=8, first=11.0, nb1=8, first1=1.0, freq1=None, grid=None):
+    """Panel A (new protocol): nb1 bursts at freq Hz at site 1 from first1 s
+    make the first spine (seeded by the caller); then nb bursts at freq Hz at
+    site 2 only, `spacing` (m) away, from `first` s. A spine cannot exist
+    without input (the GTP-core existence test needs the local bulk above the
+    nucleation threshold), so the first spine is made by input rather than
+    pre-formed. The two sites are centred on the dendrite; with grid (m),
+    site 1 is moved to the nearest multiple of it (unchanged when the
+    spacing is a multiple of 2 grid)."""
+    x0 = (LENGTH - spacing) / 2
+    if grid:                     # put site 1 on a voxel edge, so any spacing that is a
+        x0 = (round(x0 / grid) + 1e-3) * grid   # multiple of the grid keeps both sites on it
+                                 # (just past the voxel edge, so x // dx is exact)
+    sites = [x0, x0 + spacing]
+    t1 = first1 + np.arange(nb1) / (freq1 or freq)          # site 1 at freq1 if given
+    t2 = first + np.arange(nb) / freq
+    pulses = _bursts(t1, [sites[0]] * nb1, Y_POS) + _bursts(t2, [sites[1]] * nb, Y_POS)
+    return pulses, dict(seeds=sites, stim_t=t2, stim_t1=t1)
+
+
 # --------------------------------------------------------------- run
 def preload_seeds(density, n=PRELOAD_N, span=PRELOAD_SPAN, t=0.0):
     """Pre-formed domes of n dimers, evenly spaced at `density` per um over
