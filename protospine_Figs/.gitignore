@@ -8,6 +8,9 @@ Fig*/df_heatmap.csv
 Fig*/panelA_counts.csv
 Fig*/panelI_min_spacing.csv
 Movies/*.gif
+SuppFig1/panelA_errors.csv
+SuppFig3/peaks.csv
+*/data_test/
 # Quick test data (make_fig*_data.py --quick)
 */data_quick/
 # Full simulation output (server runs; on Zenodo) and local work folders
