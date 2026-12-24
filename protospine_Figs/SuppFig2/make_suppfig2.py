@@ -275,7 +275,7 @@ def main():
         axes[k] = ax
         axA.plot(m["NA"] + m["NB"], m["fixed"], "o", color=C_LIM[1.5], ms=8, mfc="white", mew=2,
                  ls="none")
-        axA.annotate(k, (m["NA"] + m["NB"], m["fixed"]), xytext=(6, -14), textcoords="offset points",
+        axA.annotate(k, (m["NA"] + m["NB"], m["fixed"]), xytext=(-4, 10) if k == "B" else (6, -14), textcoords="offset points",
                      fontsize=12, fontweight="bold")
         summ.append(f"{k}: merger after {m['t']:.2f} s: {m['NA']:.0f} + {m['NB']:.0f} (theta {m['thA']:.2f}, "
                     f"{m['thB']:.2f}) -> {m['N1']:.0f} (theta {m['th1']:.2f}); G {m['G0']:.0f} -> {m['G1']:.0f} "
