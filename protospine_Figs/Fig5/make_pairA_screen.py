@@ -1,63 +1,34 @@
 #!/usr/bin/env python3
-"""Panel A pair screen: a pre-existing spine at site 1, then input at site 2.
+"""Panel A pair screen: a preformed spine at site 1, then input at site 2.
 
-Deterministic (no chance nucleation), at chem-dx 0.1 um. Protocol (times from
-the start of the run):
-  0-15 s   uniform background (basal Tiam1 activation, Tiam_Rev_Reac Kb) settles
-  15 s     site 1: 8 bursts at 1 Hz (pairA1: at site 2's rate); 50-dimer seed at 20 s
-  25 s     site 2: a train of bursts; 50-dimer seed (pairA1: at 26.05 s;
-           pairA2: 50 ms after its 2nd burst)
-Scored at 85 s (60 s after site 2's input starts) and at the end (150 s).
+Deterministic (no chance nucleation), at chem-dx 0.1 um, 150 s per run.
+Protocol (times from the start of the run):
+  0-20 s   uniform background (basal Tiam1 activation: Tiam_Rev_Reac Kb
+           --basal-tiam) settles
+  20 s     site 1: a 1000-dimer seed, taken from inactive IRSp53 + Rac_GDP;
+           no input at site 1
+  25 s     site 2: a train of bursts (8 bursts of 4 pulses at 100 Hz, at
+           0.2-4 s intervals)
+  30 s     site 2: 150 active IRSp53 infused over 0.4 um (from inactive
+           IRSp53 + Rac_GDP), 5 s after its first burst; a 15-dimer nucleus
+           there 0.05 s later
+The two sites are --spacing apart, centred on the 50 um dendrite (site 1 on
+the 0.1 um chemistry grid). The outcome (spine 1 only, spine 2 only, both,
+merged, none) is read at 85 s (make_fig5.py --pair-t).
+
 Presets:
-  pairA1  background x spacing x site 2 input (train length, rate, glutamate)
-  pairA2  background x spacing x inter-burst interval of site 2 (8 bursts),
-          the paper's panel A axes
-  pairA3  no site 1 input: site 1 is a 1000-dimer seed at 20 s taken from
-          inactive IRSp53 + Rac_GDP. Site 2: a burst train from 25 s (none, or
-          2/4/8 bursts at 0.2-4 s intervals); an
-          infusion of 100 or 150 active IRSp53 (from inactive + Rac_GDP) over
-          0.4 um at site 2, 2 or 5 s after its first burst, then a 15-dimer
-          nucleus there 0.05 s later. Background Kb 0.005 (an unaided nucleus
-          dies) and 0.006. 896 jobs.
-  pairA4  the panel A heatmap at double resolution: pairA3's 8-burst,
-          Kb 0.005, infusion 150 at 5 s slice, on 14 spacings x 13 intervals,
-          the whole grid (182 jobs; pairA3's 35 points are rerun with the
-          others)
+  pairA4  Fig 5A: background Kb 0.005 /s (an unaided nucleus dies) on 14
+          spacings x 13 intervals: 182 jobs, 45-57 min each on the server
+          (two waves on 128 cores)
 
-    python3 make_pairA_screen.py --name pairA2
-    ./run_screen.sh pairA2
+    python3 make_pairA_screen.py --name pairA4
+    ./run_screen.sh pairA4
 """
 import argparse, itertools, os, shlex
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PRESETS = {
-    "pairA1": dict(
-        basal=[0.005, 0.0075, 0.01, 0.015],      # Tiam_Rev_Reac Kb (1/s): ~0.03/0.04/0.05/0.07 uM
-        spacing=[0.4, 0.6, 0.8, 1.0, 1.4, 2.0, 3.0, 5.0],   # um; sites stay on the 0.1 um grid
-        inputs={                                 # site 2 input: bursts, Hz, glutamate clearance (s)
-            "b8":   dict(nb=8,  freq=1.0, glu_tau=0.01),   # as the local tests
-            "b24":  dict(nb=24, freq=1.0, glu_tau=0.01),   # 3x longer train
-            "b16s": dict(nb=16, freq=0.5, glu_tau=0.01),   # same count over 32 s
-            "glu5": dict(nb=8,  freq=1.0, glu_tau=0.05),   # 5x slower glutamate clearance (both sites)
-        },
-        extra=dict(seed2_t=26.05)),
-    "pairA2": dict(
-        basal=[0.0075, 0.01],
-        spacing=[0.2, 0.4, 0.6, 0.8, 1.0, 1.4, 2.0, 4.0],  # multiples of 0.2: sites on the 0.1 um grid
-        inputs={f"ibi{ibi:g}": dict(nb=8, freq=1.0 / ibi, glu_tau=0.01)
-                for ibi in (0.2, 0.25, 0.33, 0.5, 0.75, 1.0, 2.0, 4.0)},   # s
-        extra=dict(seed_site2=2, freq1=1.0)),    # site 1 stays at 1 Hz; seed 50 ms after site 2's 2nd burst
-    "pairA3": dict(
-        basal=[0.005, 0.006],
-        spacing=[0.4, 0.6, 0.8, 1.0, 1.4, 2.0, 4.0],
-        inputs=dict({"nb0": dict(nb=0, freq=1.0, glu_tau=0.01)},
-                    **{f"nb{nb}_ibi{ibi:g}": dict(nb=nb, freq=1.0 / ibi, glu_tau=0.01)
-                       for nb in (2, 4, 8) for ibi in (0.2, 0.5, 1.0, 2.0, 4.0)}),
-        vary=[{f"inf{n}": dict(infuse2=n) for n in (100, 150)},
-              {f"it{t:g}": dict(infuse_t=t) for t in (2.0, 5.0)}],    # s after site 2's first burst
-        extra=dict(nb1=0, seed1_n=1000, seed_pool="inactive", seed_n=0, freq1=1.0,
-                   infuse_w=0.4, nuc2_n=15)),
     "pairA4": dict(
         basal=[0.005],
         spacing=[0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 3.0, 4.0],
@@ -75,7 +46,7 @@ FIXED = dict(pattern="prepair", nb1=8, first1=15, seed1_t=20, gap=5, seed_n=50,
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--name", default="pairA2", choices=list(PRESETS))
+    ap.add_argument("--name", default="pairA4", choices=list(PRESETS))
     ap.add_argument("--python", default="python3")
     a = ap.parse_args()
     pre = PRESETS[a.name]

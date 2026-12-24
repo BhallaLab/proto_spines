@@ -1,7 +1,7 @@
 """Supplementary movie 1: a dome grows along the energy landscape (Fig 1).
 
 Two panels side by side, at one point of the Fig 1 landscape (by default the
-v2 point of Fig 1 panel I: k_agg -40, k-hat 80 kT, mu0 -6.0 kcal/mol, 0.2 uM
+point of Fig 1 panel I: k_agg -40, k-hat 80 kT, mu0 -6.0 kcal/mol, 0.2 uM
 on 20 um). Left: the shallow branch, from 1 dimer to its end. Right: the sharp
 branch, from 1 dimer to 1.2 x its minimum. Each frame shows the shape at that
 number of dimers (true scale, and a zoomed copy with the height stretched), the
@@ -9,10 +9,10 @@ branch energy with the current point marked, and the bulk IRSp53 left. The
 shorter panel holds its last frame.
 
 The shapes and energies are read from the Fig 1 landscape tables
-(Fig1/data_v2/, from make_fig1_data.py --v2), so no simulation is needed.
+(Fig1/data/, from make_fig1_data.py), so no simulation is needed.
 
-Usage:  python3 make_movie1.py [--v2] [--kagg -40 --khat 80 --conc 0.2] [--frames 40]
-        writes Supp_mov_1<suffix>.mp4 and .gif here (2400 x 800, 10 fps)
+Usage:  python3 make_movie1.py [--kagg -40 --khat 80 --conc 0.2] [--frames 40]
+        writes Supp_mov_1.mp4 and .gif here (2400 x 800, 10 fps)
 """
 import argparse
 import os
@@ -26,16 +26,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FIGS = os.path.dirname(HERE)
 sys.path.insert(0, FIGS)
 sys.path.insert(0, os.path.join(FIGS, "Fig1"))
-import paramset  # noqa: E402  (--v2)
+import paramset  # noqa: E402  (mu0)
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--v2", action="store_true", help="parameter set v2 (../paramset.py)")
 ap.add_argument("--kagg", type=float, default=-40.0)
-ap.add_argument("--khat", type=float, default=80.0 if paramset.V2 else 40.0)
+ap.add_argument("--khat", type=float, default=80.0)
 ap.add_argument("--conc", type=float, default=0.2, help="total IRSp53 (uM): 0.2 or 0.8 on the grid")
 ap.add_argument("--frames", type=int, default=40, help="frames per branch")
 ap.add_argument("--fps", type=float, default=10.0)
-ap.add_argument("--out", default=os.path.join(HERE, f"Supp_mov_1{paramset.SUFFIX}"))
+ap.add_argument("--out", default=os.path.join(HERE, "Supp_mov_1"))
 a = ap.parse_args()
 
 import matplotlib  # noqa: E402
@@ -49,7 +48,7 @@ from make_fig1_data import ntot, out_name  # noqa: E402
 
 plt.rcParams.update({"font.size": 20, "axes.labelsize": 20, "axes.titlesize": 22,
                      "xtick.labelsize": 16, "ytick.labelsize": 16})
-DATA = os.path.join(FIGS, "Fig1", "data" + paramset.SUFFIX)
+DATA = os.path.join(FIGS, "Fig1", "data")
 N_TOT = ntot(a.conc)
 tab = pd.read_csv(out_name(DATA, a.kagg, a.khat, N_TOT))
 scan = tab[tab["kind"] == "scan"].sort_values("phitot").reset_index(drop=True)

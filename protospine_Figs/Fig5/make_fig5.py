@@ -1,27 +1,21 @@
 #!/usr/bin/env python3
-"""Draw Fig 5 panels B-I from a screen (make_screen.py / run_screen.sh,
-packed with pack_screenN.bat and unpacked in runs/<screen>).
+"""Draw Fig 5 from the stored data (data/prod1, data/pairA4; see
+store_fig5_data.py) or from the full run folders (runs/prod1, runs/pairA4).
 
-One dataset is one (edge, camoff) slice of the screen:
+  A    pair screen (make_pairA_screen.py pairA4): spine 1 is a preformed
+       1000-dimer seed with no input; site 2 gets 8 bursts at 0.2-4 s
+       intervals and an infusion of active IRSp53 + a 15-dimer nucleus 5 s
+       after its first burst. Outcome at --pair-t (spine 1 only, spine 2
+       only, both, merged) by spacing x inter-burst interval. make_fig5A.py
+       draws it alone, with the spine 2 lifetimes.
   B    lifetime with Poisson input (P 0), inside the zone (C, 20-30 um) vs
        outside (NC, 5-14 and 36-45 um), at --kcat-ref; split violin
-  C    displacement between successive input bursts 0.1-2 s apart, within
-       the zone (C) and within each NC block (NC), correlated runs at
-       --kcat-ref; histograms with fitted normals, as corr.py of the paper
-       (input statistics)
+  C    intervals between successive burst onsets within the zone (C) and
+       within each NC block (NC), correlated runs at --kcat-ref
   D-F  kymographs of one correlated run (--seed) at each of --kcats, over
-       --zoom, without the input events and the birth/end markers (the
-       standalone kymographs keep both and run from --zoom t0 to the end)
-
-Layout: top row in three columns, A's outcome key and A's heatmap in the
-first two, B above C in the third; then D-F full width, G-I in one row. Fonts
-FS = 20 pt.
+       --zoom (also written as separate 2:1 images, from --zoom t0 to the
+       end, with the zone input events and the birth and end markers)
   G-I  lifetime, density and area, C vs NC, correlated runs, over --kcats
-  A    pair screen (--pair, make_pairA_screen.py pairA3): spine 1 pre-seeded
-       with no input; site 2 gets 2/4/8 bursts at 0.2-4 s intervals and an
-       infusion + 15-dimer nucleus. Outcome at --pair-t (one spine: spine 1
-       or spine 2, both, merged, none) by spacing x inter-burst interval, at
-       --pair-nb bursts (make_fig5A.py draws it alone, with lifetimes)
 
 Selection: domes that lived >= 5 s (MIN_LIFE). Lifetime: domes born in
 [t0, T - 150 s] that ended (t0 = 200 s skips the warm-up of active IRSp53).
@@ -30,11 +24,9 @@ the largest cap area pi (r_base^2 + h^2) over the dome's life, per dome.
 Region by the dome's mean position. Tests: Mann-Whitney for per-dome values
 (life, area), Wilcoxon signed-rank over seeds for density.
 
-Also writes the D-F kymographs as separate 2:1 images.
-
 Usage:
-  python3 make_fig5.py runs/screen13 --edge 2.25 --camoff 7 --kcat-ref 100 \\
-      [--kcats 20 50 200] [--seed 5] [--zoom 200 500] [--out figs/fig5_e2.25.png]
+  python3 make_fig5.py                         # data/prod1, data/pairA4 -> Fig5.png
+  python3 make_fig5.py runs/prod1 --pair runs/pairA4 [--kcats 20 50 200] [--seed 5]
 """
 import argparse
 import os
@@ -251,6 +243,9 @@ def pair_lifetimes_one(folder):
     spine 1 (uid 0) and spine 2 (uid 1), how each ended, and spine 2's birth.
     A dome still present at the end has end NaN and reason 'alive'."""
     P = pd.read_csv(os.path.join(folder, "params.csv"))
+    cache = os.path.join(folder, "pair_lifetimes.csv")
+    if os.path.exists(cache):                     # stored data (store_fig5_data.py)
+        return P.merge(pd.read_csv(cache), on="tag")
     rows = []
     for tag in P.tag:
         e = pd.read_csv(os.path.join(folder, tag + "events.csv"))
@@ -276,20 +271,17 @@ def pair_outcome(r, t):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("folder")
-    ap.add_argument("--edge", type=float, required=True)
-    ap.add_argument("--camoff", type=float,
-                    help="select runs with this --camoff (screens 1-13, old .g); runs with "
-                         "IRSp53_activation.g have 1")
-    ap.add_argument("--kcat-ref", type=float, required=True, help="kcat for panels B and C")
+    ap.add_argument("folder", nargs="?", default=os.path.join(HERE, "data", "prod1"),
+                    help="prod1 data: data/prod1 (stored) or runs/prod1 (full)")
+    ap.add_argument("--edge", type=float, default=2.0)
+    ap.add_argument("--kcat-ref", type=float, default=50.0, help="kcat for panels B and C")
     ap.add_argument("--kcats", type=float, nargs="+", default=[20.0, 50.0, 200.0])
     ap.add_argument("--seed", type=int, default=5, help="run shown in D-F")
     ap.add_argument("--t0", type=float, default=200.0)
     ap.add_argument("--zoom", type=float, nargs=2, default=(200.0, 500.0), help="kymograph time window (s)")
     ap.add_argument("--out")
     ap.add_argument("--pair", nargs="*",
-                    default=[os.path.join(HERE, "runs", "pairA4" if os.path.exists(
-                        os.path.join(HERE, "runs", "pairA4", "pairA_summary.csv")) else "pairA3")],
+                    default=[os.path.join(HERE, "data", "pairA4")],
                     help="panel A: pair screen folder(s) (make_pairA_screen.py); none to leave A blank")
     ap.add_argument("--pair-kb", type=float, default=0.005, help="panel A background Kb")
     ap.add_argument("--pair-vary", nargs="*", default=["vary0=inf150", "vary1=it5"],
@@ -300,13 +292,10 @@ def main():
     K.set_halo()
     s, d = load(a.folder)
     s = s[np.isclose(s.edge, a.edge)]
-    if a.camoff is not None:
-        s = s[np.isclose(s.camoff, a.camoff)]
     if s.empty:
-        raise SystemExit("no runs at this edge (and camoff)")
+        raise SystemExit("no runs at this edge")
     corr, pois = s[s["corr-p"] > 0], s[s["corr-p"] == 0]
-    tag = f"e{a.edge:g}" + (f"_co{a.camoff:g}" if a.camoff is not None else "")
-    out = a.out or os.path.join(HERE, "figs", f"fig5_{os.path.basename(a.folder.rstrip('/'))}_{tag}.png")
+    out = a.out or os.path.join(HERE, "Fig5.png")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     life, real = per_dome(d, a.t0)
     nk = len(a.kcats)

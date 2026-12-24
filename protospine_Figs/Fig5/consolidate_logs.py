@@ -2,7 +2,7 @@
 """Merge the heartbeat logs of a set of runs into one file, one line per run
 every EVERY simulated seconds, until every run has finished.
 
-Usage: python3 consolidate_logs.py runs/screen1 [--every 5] [--out screen.log]
+Usage: python3 consolidate_logs.py runs/prod1 [--every 5] [--out screen.log]
 """
 import argparse
 import glob

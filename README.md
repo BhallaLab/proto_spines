@@ -1,121 +1,67 @@
 # proto_spines: figure code
 
-Code that generates the figures of the proto-spine paper. Each figure has its
-own folder under `protospine_Figs/`:
+Code and data for the figures and supplementary movies of the proto-spine
+paper. The figures use the second-order proto-spine model in
+`protospine_2nd_order/`; its `README.md` describes the model and how it
+differs from the model of the first submission.
 
 ```
+protospine_2nd_order/   the model: membrane energy, nucleation, dendrite simulation (+ tests)
 protospine_Figs/
-  landscape.py        shared code: energy landscape of a membrane dome
-  Fig1/  ...  Fig5/   one folder per figure
-protospine_2nd_order/ the model (energy, dendrite simulation) used by all figures
-protospine_1st_order/ the first-submission model, repackaged (regression tests)
-old_model/            figure code and data of the earlier model, kept for reference:
-  first_submission/   as at the first submission (also tag v1-submission)
-  Fig1/ ... SuppFig8/ as revised after review (also tag v2-review)
+  paramset.py           the membrane parameters shared by the figures (k-hat 80 kT, mu0 -6.0 kcal/mol)
+  landscape.py          energy landscape of one dome in a closed dendrite segment
+  round_data.py         rounds stored data to 6 significant figures
+  Fig1/ ... Fig5/       one folder per figure: scripts, stored data, README
+  Movies/               supplementary movies 1-4
+protospine_1st_order/   the first-submission model, repackaged (regression tests)
+old_model/              figure code and data of the earlier model, for reference:
+  first_submission/     as at the first submission (also tag v1-submission)
+  Fig1/ ... SuppFig8/   as revised after review (also tag v2-review)
 ```
-
-The figures use the revised ("second-order") model in `protospine_2nd_order/`.
-See its `README.md` for how it differs from the model of the first submission.
 
 ## Setup
 
 ```bash
-git clone --depth 1 https://github.com/BhallaLab/proto_spines.git
+git clone https://github.com/BhallaLab/proto_spines.git
 cd proto_spines
 pip install numpy scipy pandas matplotlib
 ```
 
-Python 3.10 or later. Figs 1–3 need nothing else. Fig 4 needs MOOSE with
-jardesigner (the development build). The requirements of Fig 5 will be listed
-when its folder is added.
+Python 3.10 or later. That is all that is needed to make every figure and
+movie from the stored data (and ffmpeg for the movies). Regenerating the data
+of Figs 4 and 5 also needs MOOSE 4.0.0.dev20261008 with jardesigner
+(https://github.com/BhallaLab/moose-core); later MOOSE versions do not run
+the Fig 5 model (see `protospine_Figs/Fig5/README.md`).
 
-## How the scripts work
+## Making the figures
 
 Each figure folder has two steps:
 
-1. **`make_figN_data.py`** runs the calculations and writes CSV files to
-   `data/` in the figure folder. It runs jobs in parallel, one per parameter
-   set. Options:
-   * `--jobs N` sets the number of processes (default: all cores).
-   * `--quick` computes a coarse version, written to `data_quick/`, to test
-     the setup quickly.
-   * Files that already exist are skipped, so an interrupted run can be
-     restarted with the same command. `--force` recomputes everything.
-2. **`plot_figN.py`** reads `data/` and writes `FigN.png`. Plotting takes
-   seconds, and the layout or the choice of example panels can be changed
-   without recomputing. `--data data_quick` plots the coarse data.
+1. **Data.** `make_figN_data.py` (Figs 1–4) or the Fig 5 screens run the
+   simulations and write `data/`. These take from seconds (Fig 4) to hours on
+   a server (Fig 5).
+2. **Plot.** `plot_figN.py` (Figs 1–4) or `make_fig5.py` reads `data/` and
+   writes `FigN.png` in the folder, in seconds.
 
-The scripts can be run from any directory. The `data/` folders are not part of
-the repository; regenerate them with step 1.
+The `data/` folders in the repository hold what the plots read, so step 2
+works straight after cloning. Their numbers are rounded to 6 significant
+figures (`protospine_Figs/round_data.py`); the figures made from them are the
+same as from full-precision data. The full-precision data and the full output
+of the Fig 5 screens are on Zenodo.
 
-Panels that are schematics or microscopy images are left empty by the
-scripts.
+The scripts can be run from any directory. Panels that are schematics or
+microscopy images are left empty by the scripts and added when the figures
+are assembled.
 
-## Figures
-
-| Figure | Content | Folder | Compute time | Details |
+| Figure | Content | Plot (stored data) | Regenerate the data | Details |
 |---|---|---|---|---|
-| **Fig 1** | Energy landscapes of a membrane bump: sharp and shallow branches, phase diagrams, energy terms, shapes (panels C–J) | `protospine_Figs/Fig1/` | about 10 CPU-hours: about 15 min on 64 cores, 1.5–2 h on an 8-core laptop | [Fig1/README.md](protospine_Figs/Fig1/README.md) |
-| **Fig 2** | Wave pinning vs energy minimisation: wave speed, steady-state energies, spine merging, where spines form over k_agg × concentration (panels D–H; A, B from stored data) | `protospine_Figs/Fig2/` | about 1 CPU-hour: about 10 min on 16 cores | [Fig2/README.md](protospine_Figs/Fig2/README.md) |
-| **Fig 3** | Spine formation, competition and merging: final spine number, N-spine energy minima, kymographs of competing and merging spines, depletion around a spine, minimum spacing (panels A–I) | `protospine_Figs/Fig3/` | about 30 CPU-hours: 30–40 min on 64 cores | [Fig3/README.md](protospine_Figs/Fig3/README.md) |
-| **Fig 4** | Synaptic signalling model against experiments: glutamate vs release height, calcium, the Camui-α CaMKII signal, Rac1-GTP, activated IRSp53 (panels B–F) | `protospine_Figs/Fig4/` | about 10 s (4 runs in parallel) | [Fig4/README.md](protospine_Figs/Fig4/README.md) |
-| Fig 5 | *to be added* | `protospine_Figs/Fig5/` | | |
+| Fig 1 | Energy landscapes of a membrane dome: shallow and sharp branches, phase diagrams, energy terms, shapes (C–J) | `python3 plot_fig1.py` | `make_fig1_data.py`: ~10 CPU-hours, ~30 min on 32 cores | [Fig1](protospine_Figs/Fig1/README.md) |
+| Fig 2 | Wave pinning vs energy minimisation: merging, wave speed, steady-state energies, where spines form (D–H; A, B stored) | `python3 plot_fig2.py` | `make_fig2_data.py`: ~1 CPU-hour, ~10 min on 16 cores | [Fig2](protospine_Figs/Fig2/README.md) |
+| Fig 3 | Spine formation, competition and merging (A–I) | `python3 plot_fig3.py` | `make_fig3_data.py`: ~30 CPU-hours, 20–25 min on 120 cores | [Fig3](protospine_Figs/Fig3/README.md) |
+| Fig 4 | Signalling model against experiments: glutamate, Ca, CaMKII (Camui-α), Rac1-GTP, active IRSp53 (B–F) | `python3 plot_fig4.py` | `make_fig4_data.py`: ~10 s; MOOSE | [Fig4](protospine_Figs/Fig4/README.md) |
+| Fig 5 | Proto-spines driven by synaptic input: pair outcomes (A), correlated vs uncorrelated input (B–I) | `python3 make_fig5.py` | two server screens, ~4 h + ~2 h on 128 cores; MOOSE | [Fig5](protospine_Figs/Fig5/README.md) |
+| Movies 1–4 | Dome growth on the landscape; Fig 5A outcomes; a Fig 5 run | `python3 make_movie1.py` etc. | from stored data | [Movies](protospine_Figs/Movies/README.md) |
 
-### Fig 1
-
-```bash
-cd protospine_Figs/Fig1
-python3 make_fig1_data.py --jobs 64     # about 15 min on 64 cores
-python3 plot_fig1.py                    # -> Fig1.png
-```
-
-To run on a remote server and log out while it runs:
-
-```bash
-nohup python3 make_fig1_data.py --jobs 64 > fig1_run.log 2>&1 &
-```
-
-Fig 1 runs 100 jobs, so more than 100 processes give no gain. The slowest job
-takes about 13 min, so about 64 processes already reach the shortest wall
-time. A quick test run: `python3 make_fig1_data.py --quick`, then
-`python3 plot_fig1.py --data data_quick` (about 15 min on an 8-core laptop).
-
-The concentrations and example parameter points differ from the first
-submission, because the revised model needs them to show the same
-configurations. `Fig1/README.md` explains the choices.
-
-### Fig 2
-
-```bash
-cd protospine_Figs/Fig2
-python3 make_fig2_data.py --jobs 64     # about 10 min
-python3 plot_fig2.py                    # -> Fig2.png
-```
-
-Fig 2 uses Fig 1's parameters (k̂ 40, k_agg −40). `Fig2/README.md` explains
-how the simulated spines are started.
-
-### Fig 3
-
-```bash
-cd protospine_Figs/Fig3
-python3 make_fig3_data.py --jobs 64     # about 30-40 min
-python3 plot_fig3.py                    # -> Fig3.png
-```
-
-Fig 3 uses k̂ 40 with k_agg −60, because its spines start from seeded nuclei,
-which dissolve at Fig 1's k_agg −40 below about 0.6 µM. `Fig3/README.md`
-explains the choice.
-
-### Fig 4
-
-```bash
-cd protospine_Figs/Fig4
-python3 make_fig4_data.py               # about 10 s; needs MOOSE with jardesigner
-python3 plot_fig4.py                    # -> Fig4.png
-```
-
-Fig 4 has no dome or mechanics: it runs the signalling chemistry in MOOSE, in
-one voxel under the glutamate release site. Panel D is a special case (spine
-Ca, the Camui-α reporter, and translocation to the PSD); `Fig4/README.md`
-explains it.
+Each figure README says what every panel shows, how to build it, how to
+regenerate its data (commands and measured run times), what each file holds,
+and how the figure differs from the first submission.

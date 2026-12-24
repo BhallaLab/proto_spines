@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Fig 5 panel A on its own, laid out and coloured as the paper's panel A
-(figs/Fig5A_orig.png): cartoons of the outcomes on the left, heatmaps of
+(of the first submission): cartoons of the outcomes on the left, heatmaps of
 spine spacing (x) by inter-burst interval (y) on the right, one per burst
 count at site 2.
 
-Data: a pair screen (make_pairA_screen.py pairA3). Spine 1 is a 1000-dimer
-seed at 20 s with no input; site 2 gets 2/4/8 bursts from 25 s, an infusion
+Data: a pair screen (make_pairA_screen.py; data/pairA4 by default, 8 bursts only). Spine 1 is a 1000-dimer
+seed at 20 s with no input; site 2 gets a burst train from 25 s, an infusion
 of active IRSp53 and a 15-dimer nucleus (at 30 s with --pair-vary
 vary1=it5). Top row: outcome at --t; bottom row: spine 2 lifetime from its
 nucleation.
 
-  python3 make_fig5A.py [runs/pairA3] [--kb 0.005] [--vary vary0=inf150 vary1=it5]
-                        [--t 85] [--out figs/Fig5A.png]
+  python3 make_fig5A.py [data/pairA4] [--kb 0.005] [--vary vary0=inf150 vary1=it5]
+                        [--t 85] [--out Fig5A.png]
 """
 import argparse
 import os
@@ -147,11 +147,11 @@ def draw_outcome(ax, folder, kb, vary, t, nb, title=True):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("folder", nargs="*", default=[os.path.join(HERE, "runs", "pairA3")])
+    ap.add_argument("folder", nargs="*", default=[os.path.join(HERE, "data", "pairA4")])
     ap.add_argument("--kb", type=float, default=0.005)
     ap.add_argument("--vary", nargs="*", default=["vary0=inf150", "vary1=it5"])
     ap.add_argument("--t", type=float, default=85.0, help="outcome time (s)")
-    ap.add_argument("--out", default=os.path.join(HERE, "figs", "Fig5A.png"))
+    ap.add_argument("--out", default=os.path.join(HERE, "Fig5A.png"))
     a = ap.parse_args()
     plt.rcParams.update({"font.size": FS, "font.family": "DejaVu Sans"})
     L = F.pair_lifetimes(a.folder)

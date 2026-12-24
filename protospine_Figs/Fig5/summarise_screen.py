@@ -2,7 +2,7 @@
 """Summarise a Fig 5 screen: one row per run, ranked by how close it is to
 the target (nucleation and loss, ~1 spine per um).
 
-Usage: python3 summarise_screen.py runs/screen2 [--top 40]
+Usage: python3 summarise_screen.py runs/prod1 [--top 40]
 
 Writes <dir>/summary.csv. Per run:
   status       done / stopped (too many spines, wall time) / failed / running

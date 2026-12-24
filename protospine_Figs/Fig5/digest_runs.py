@@ -38,7 +38,7 @@ and bound dimers in each zone and the mean GDP fraction.
 Zones as summarise_screen.py (uniform_pattern runs: corr 20-30, bg 5-20 and
 30-45, ends; main_pattern runs: corr 25-35, bg 10-25 and 35-41, ends).
 
-Usage: python3 digest_runs.py runs/screen7 [--traj-dt 1] [--ts]
+Usage: python3 digest_runs.py runs/prod1 [--traj-dt 1] [--ts]
 """
 import argparse
 import glob

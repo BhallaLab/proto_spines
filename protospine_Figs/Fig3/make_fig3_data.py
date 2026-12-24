@@ -18,8 +18,7 @@ Jobs
   * pair: 2 seeds, extra 60 s, DELAY_I x CONC_I x SPACING_I (240 runs) -> panel I
       three of them also keep a kymograph of the bound IRSp53 (KYMO)  -> C, D, E
     plus one run in which a dome is lost after the bulk is halved (COMPETE) -> F
-    and one in which the second spine is lost before it forms a dome (PREDOME) -> G
-    (v2: the first spine is lost to the second instead; see PREDOME)
+    and one in which the first spine is lost to a second, seeded later (PREDOME) -> G
   * single: 1 seed, extra 60 s, CONC_H; cytosol profile at H_TIME s   -> panel H
   * analytic: the sharp-branch minimum for N = 1, 2, 4 spines on the 20 um
     dendrite, i.e. one spine per 20/N um closed segment, CONC_BC     -> B, C
@@ -50,11 +49,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, ROOT)
-import paramset  # noqa: E402  (--v2: k-hat 80, mu0 -6.0, data_v2/)
+import paramset  # noqa: E402  (k-hat 80, mu0 -6.0)
 
 # ---------------------------------------------------------------- settings
-KHAT = paramset.KHAT                           # kT (paper: 120; v1 40, v2 80)
-MU0 = paramset.MU0                             # kcal/mol (v1 -4.5, v2 -6.0)
+KHAT = paramset.KHAT                           # kT (paper: 120)
+MU0 = paramset.MU0                             # kcal/mol
 KAGG = -60.0                                   # (paper: -100)
 D_CYT = 0.4                                    # um^2/s
 SETTLE = 1.0                                   # s before the first seed
@@ -73,32 +72,23 @@ PAIR_EXTRA = 60.0
 # runs of the panel I grid whose bound IRSp53 is kept as a kymograph: (conc, delay, spacing)
 KYMO = {"D": (0.4, 25.0, 0.3), "F": (0.4, 25.0, 1.0),    # D, F: competition, 1 and 2 survive
         "G": (0.8, 5.0, 0.5)}                           # G: merging
-# panel E: how a dome is lost. Two pre-formed domes (no nucleation) settle at
+# panel F: how a dome is lost. Two preformed domes (no nucleation) settle at
 # the two-dome equilibrium; then half of the bulk (cytosolic) IRSp53 is removed
-# at HALVE_AT s, as a halving of IRSp53 activation would. Both domes shrink; the
-# smaller flattens and is lost, and the other regrows. This needs domes that
-# hold only about half the IRSp53, so E uses weaker aggregation (k_agg -35) than
-# the rest of the figure; at -60 the domes hold 96-99% and halving the bulk
-# removes too little. Shapes every E_SNAP s in the plot.
-# panel G: a second spine competed out before it forms a dome. It nucleates
-# 15 s after the first, stays a flat patch (theta 0.01) while it grows, and is
-# dissolved at about 198 s, when the first spine's depletion of the bulk makes
-# it subcritical. A longer run than the grid's.
-PREDOME = dict(conc=0.2, delay=15.0, spacing=0.75, extra=215.0, tag="_long")
-COMPETE = dict(conc=0.6, delay=0.2, spacing=1.0, khat=KHAT, kagg=-35.0, seed_n=1400.0,
+# at halve_at s, as a halving of IRSp53 activation would. This needs domes that
+# hold only part of the IRSp53, so F uses weaker aggregation than the rest of
+# the figure: at k_agg -30 the two domes (1210 dimers each) shrink together to
+# ~500, then one is lost at ~270 s and the other regrows. (At -35 both survive
+# the halving; at -25 they are lost before it; keeping 25% of the bulk loses
+# both.) Shapes every E_SNAP s in the plot.
+COMPETE = dict(conc=0.6, delay=0.2, spacing=1.0, khat=KHAT, kagg=-30.0, seed_n=1400.0,
                halve_at=150.0, halve=0.5, runtime=400.0, tag="_halve")
-if paramset.V2:
-    # k-hat 80, mu0 -6.0: at k_agg -35 the two domes (1780 dimers each) both
-    # survive the halving; at -30 (1210 each) they shrink together to ~500,
-    # then one is lost at ~270 s and the other regrows. (-25: lost before the
-    # cut; keeping 25% of the bulk: both lost.)
-    COMPETE["kagg"] = -30.0
-    # No setting tried (0.1-0.2 uM, 0.4-1.0 um, 15-50 s) gives a second spine
-    # that stays a flat patch and dissolves: a v2 patch curves within a few
-    # hundred dimers and then holds. Instead G shows the reverse loss: at
-    # 0.1 uM the first spine (~300 dimers) is competed out at ~176 s by the
-    # second, seeded 25 s later, which grows to ~840 dimers (122 nm).
-    PREDOME.update(conc=0.1, delay=25.0)
+# panel G: one of two spines competed out. At 0.1 uM the first spine (~300
+# dimers) is lost at ~176 s to the second, seeded 25 s later 0.75 um away,
+# which grows to ~840 dimers (122 nm). (No setting tried, 0.1-0.2 uM,
+# 0.4-1.0 um, 15-50 s, gives a second spine that stays a flat patch and
+# dissolves: a patch curves within a few hundred dimers and then holds.)
+# A longer run than the grid's.
+PREDOME = dict(conc=0.1, delay=25.0, spacing=0.75, extra=215.0, tag="_long")
 E_SNAP = 50.0
 KYMO_HALF = 1.5                                # um either side of the centre
 # panel H: one spine, cytosol profile
@@ -236,9 +226,8 @@ def main():
     ap.add_argument("--only", choices=("count", "pair", "compete", "predome", "single", "analytic"))
     ap.add_argument("--quick", action="store_true",
                     help="dt = 5 ms and a coarse landscape, into data_quick/")
-    ap.add_argument("--v2", action="store_true", help="parameter set v2 (../paramset.py), into data_v2/")
     a = ap.parse_args()
-    outdir = os.path.join(HERE, ("data_quick" if a.quick else "data") + paramset.SUFFIX)
+    outdir = os.path.join(HERE, "data_quick" if a.quick else "data")
     os.makedirs(outdir, exist_ok=True)
     sims = [j for k, j in sim_jobs() if a.only in (None, k)]
     # longest first: 4-seed runs (182 s), then the pairs by delay

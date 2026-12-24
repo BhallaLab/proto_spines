@@ -12,7 +12,7 @@ run's pulses.csv is in the folder, synchronous zone events (>= 5 zone
 synapses starting a burst within EV_WIN = 0.5 s, so jittered correlated
 input counts too) are drawn as blue lines across the zone.
 
-Usage: python3 plot_kymo_digest.py runs/screen7 <run-tag substrings> [--zoom t0 t1] [--out f.png]
+Usage: python3 plot_kymo_digest.py runs/prod1 <run-tag substrings> [--zoom t0 t1] [--out f.png]
 """
 import argparse
 import os

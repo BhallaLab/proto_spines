@@ -34,7 +34,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-import paramset  # noqa: E402  (--v2: k-hat 80 point, mu0 -6.0, data_v2/)
+import paramset  # noqa: E402,F401  (mu0, through landscape.py)
 
 # The paper's 8 x 8 grid (k_agg -40..-120, khat 40..120), extended to weaker
 # aggregation (-20, -30) and softer mismatch (20, 30): in the second-order model
@@ -47,14 +47,10 @@ KHAT = [20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 100.0, 110.0, 120.0]
 CONC_CD = 0.2                                        # panels C, D, I
 CONC_EF = 0.8                                        # panels E, F, J
 CONC_GH = [0.2, 0.35, 0.5, 0.65, 0.8]                # panels G, H
-SELECT = (-40.0, 40.0)                               # default (k_agg, khat) for E, G, H, J
-SELECT_I = (-50.0, 40.0)                             # default (k_agg, khat) for I (a grid point)
-if paramset.V2:
-    # mu0 -6.0 moves the phase map to higher k-hat by about 40: (-40, 80) has
-    # both minima at 0.2 and 0.8 uM, as (-40, 40) at mu0 -4.5; its sharp
-    # minimum at 0.2 uM is a protrusion (905 dimers, theta 1.11), so I uses it too
-    SELECT = (-40.0, 80.0)
-    SELECT_I = (-40.0, 80.0)
+# (-40, 80) has both minima at 0.2 and 0.8 uM; its sharp minimum at 0.2 uM is
+# a protrusion (905 dimers, theta 1.11), so panel I uses it too.
+SELECT = (-40.0, 80.0)                               # (k_agg, khat) for E, G, H, J
+SELECT_I = (-40.0, 80.0)                             # (k_agg, khat) for I (a grid point)
 # At 0.2 uM the high-phi minimum at (-40, 40) is a dense flat patch (theta at its
 # 0.01 bound, 0.5 nm tall), not a protrusion; a real sharp dome next to the
 # shallow one needs k_agg <= -50 (41 nm at (-50, 40)), and those points are
@@ -143,12 +139,11 @@ def main():
     ap.add_argument("--select", help="k_agg,khat used for panels E, G-J "
                     f"(also computed at the G, H concentrations); default {SELECT[0]},{SELECT[1]}")
     ap.add_argument("--quick", action="store_true", help="every 8th phitot, into data_quick/")
-    ap.add_argument("--v2", action="store_true", help="parameter set v2 (../paramset.py), into data_v2/")
     ap.add_argument("--shapes-from", help="reuse the dome shapes of the tables in this folder "
                     "(shapes do not depend on mu0): only the energies are recomputed")
     a = ap.parse_args()
     only = tuple(float(x) for x in a.only.split(",")) if a.only else None
-    outdir = os.path.join(HERE, ("data_quick" if a.quick else "data") + paramset.SUFFIX)
+    outdir = os.path.join(HERE, "data_quick" if a.quick else "data")
     os.makedirs(outdir, exist_ok=True)
     select = tuple(float(x) for x in a.select.split(",")) if a.select else SELECT
     js = jobs(only, select)

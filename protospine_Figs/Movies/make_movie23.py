@@ -18,10 +18,11 @@ out, as in movie 4), coloured by aged (GDP) fraction, with the outcome so far
 in the panel A colours; bottom, Ca and free active IRSp53 along the dendrite
 (slim fields, every 0.5 s), with a tick for every burst since the last frame.
 
-Needs runs/pairA4 from fig5_pairA4_results.tgz (pack_pairA4.bat).
+Reads data/pairA4 here (the four runs, from Fig5/store_fig5_data.py), or a
+full pairA4 run folder with --folder.
 
 Usage:  python3 make_movie23.py [2|3] [--fps 10]
-        writes Supp_mov_<n>_v2.mp4 and .gif here
+        writes Supp_mov_<n>.mp4 and .gif here
 """
 import argparse
 import os
@@ -36,7 +37,7 @@ FIG5 = os.path.join(os.path.dirname(HERE), "Fig5")
 sys.path.insert(0, FIG5)
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("movie", type=int, choices=(2, 3))
-ap.add_argument("--folder", default=os.path.join(FIG5, "runs", "pairA4"))
+ap.add_argument("--folder", default=os.path.join(HERE, "data", "pairA4"))
 ap.add_argument("--t0", type=float, default=18.0)
 ap.add_argument("--tmax", type=float, default=150.0)
 ap.add_argument("--dt", type=float, default=0.5)
@@ -189,7 +190,7 @@ def draw(i):
         tick.set_data(xs, np.full(len(xs), ca_max * 1.15))
 
 
-out = a.out or os.path.join(HERE, f"Supp_mov_{a.movie}_v2")
+out = a.out or os.path.join(HERE, f"Supp_mov_{a.movie}")
 writer = FFMpegWriter(fps=a.fps, codec="libx264", extra_args=["-pix_fmt", "yuv420p"])
 with writer.saving(fig, out + ".mp4", dpi=100):
     for i in range(len(times)):

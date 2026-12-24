@@ -30,19 +30,16 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-import paramset  # noqa: E402  (--v2)
-SUFFIX = paramset.SUFFIX
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--data", default=os.path.join(HERE, "data" + SUFFIX))
+ap.add_argument("--data", default=os.path.join(HERE, "data"))
 ap.add_argument("--energy", choices=("closed", "cN"), default="closed")
-ap.add_argument("--out", default=os.path.join(HERE, f"Fig1{SUFFIX}.png"))
-ap.add_argument("--v2", action="store_true", help="parameter set v2 (../paramset.py): data_v2/, Fig1_v2.png")
+ap.add_argument("--out", default=os.path.join(HERE, "Fig1.png"))
 
 ap.add_argument("--show", action="store_true")
 ap.add_argument("--select", help="k_agg,khat for panels E, G, H, J (default: make_fig1_data.SELECT)")
 ap.add_argument("--select-i", help="k_agg,khat for panel I (default: make_fig1_data.SELECT_I)")
-ap.add_argument("--insets", default="70,-20;70,-40;110,-80" if paramset.V2 else "30,-20;30,-40;70,-80",
+ap.add_argument("--insets", default="70,-20;70,-40;110,-80",
                 help="three khat,k_agg points for the panel C insets: default one yellow (shallow "
                      "minimum only), one grey (both), one dark (sharp only) cell at 0.2 uM "
                      "(paper: 40,-100;70,-80;80,-40)")
@@ -134,7 +131,7 @@ def plot_heat(axis_heat, axis_plot, n_tot, khat_select, kagg_select, line_plots)
     axis_heat.set_yticks(np.arange(res.shape[0]) + 0.5, [f"{v:g}" for v in res.index])
     axis_heat.set_ylabel("$K_{agg}$")
     axis_heat.set_xlabel(r"$\hat{k}$")
-    pd.DataFrame(rows).to_csv(os.path.join(HERE, f"phase_{conc_uM(n_tot):.2f}uM{SUFFIX}.csv"), index=False)
+    pd.DataFrame(rows).to_csv(os.path.join(HERE, f"phase_{conc_uM(n_tot):.2f}uM.csv"), index=False)
     if not line_plots:
         return
     axis_plot.spines[["top", "bottom", "left", "right"]].set_visible(False)

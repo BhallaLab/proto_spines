@@ -1,28 +1,38 @@
 # Figure 4: synaptic signalling model compared with experiments
 
-Port of `Fig4` on `origin/main`. The chemistry is the same kinetic model
-(`acc49_IR_v4_high_RT.g`, unchanged), but the model is now specified for
-jardesigner and run in MOOSE. There is no dome and no membrane mechanics in
-this figure, so the spine driver (`makeNewSpine.py` etc.) is not used.
+The signalling chemistry that activates IRSp53 (glutamate → NMDA Ca →
+CaMKII → Tiam1 → Rac → IRSp53), run in MOOSE as a jardesigner model, and
+compared with experiments. There is no dome and no membrane mechanics in this
+figure. The same kinetic model (`IRSp53_activation.g`) drives Fig 5.
 
-## Run
+## Build the figure from the stored data
 
 ```bash
-python3 make_fig4_data.py        # the four runs -> data/ (about 10 s, in parallel)
-python3 plot_fig4.py             # -> Fig4.png; prints RMSD and p for each panel
+python3 plot_fig4.py             # data/, exp/ -> Fig4.png; prints RMSD and p for each panel
 python3 plot_translocation.py    # optional: the K_T fit for panel D -> Camui_translocation.png
 ```
 
-Needs MOOSE with jardesigner (the development build: `moose` and
-`jardesigner.jardesigner` importable), as well as numpy, scipy, pandas and
-matplotlib.
+A few seconds; MOOSE is not needed to plot.
 
-Options of `make_fig4_data.py`:
+## Regenerate the data
 
-* `--only Ca|CaMKII|CaMKII_spine|Rac|Rac_spine`: one run.
-* `--model spatial`: the spatial version of the model (`cell_model.json`),
-  written to `data/spatial/`. It is not used in Fig 4; it is kept for Fig 5.
-* `--data DIR`: write to another folder.
+```bash
+python3 make_fig4_data.py        # the five runs -> data/fig4_*.csv (about 10 s, in parallel)
+```
+
+Needs MOOSE 4.0.0.dev20261008 with jardesigner (`moose` and
+`jardesigner.jardesigner` importable). Options: `--only
+Ca|CaMKII|CaMKII_spine|Rac|Rac_spine` (one run), `--model spatial` (the
+spatial model `cell_model.json`, into `data/spatial/`; not used in the
+figure), `--data DIR`.
+
+| File | What |
+|---|---|
+| `make_fig4_data.py` | Builds the model, adds the stimulus, runs it; one CSV of time courses per run |
+| `plot_fig4.py` | Draws the figure |
+| `plot_translocation.py` | Fits the translocation rate K_T of panel D |
+| `exp/` | Experimental curves digitised from the cited papers (from the first submission) |
+| `data/` | The stored runs (numbers rounded to 6 significant figures) |
 
 ## The model
 
@@ -30,8 +40,8 @@ Options of `make_fig4_data.py`:
 |---|---|
 | `cell_model_1vox.json` | Fig 4. Ball-and-stick cell: passive 10 µm soma; 10 × 1 µm dendrite as one compartment with glu and NMDA receptors and a Ca_conc pool, and the kinetic model as one chemical voxel. An adaptor makes the chemical Ca follow Ca_conc. |
 | `cell_model.json` | The spatial version: the dendrite in 50 compartments and voxels of 0.2 µm. For Fig 5. |
-| `IRSp53_activation.g` | The kinetic model (from 20 Dec 2026; also in `../Fig5`). |
-| `acc49_IR_v4_high_RT.g` | The paper's kinetic model, used before 20 Dec 2026. |
+| `IRSp53_activation.g` | The kinetic model (also in `../Fig5`). |
+| `acc49_IR_v4_high_RT.g` | The first submission's kinetic model, from which `IRSp53_activation.g` was made; kept for reference. |
 | `prot_wt.xml` | Molecular weights, from which the diffusion constants were computed; kept for reference. |
 
 `IRSp53_activation.g` is `acc49_IR_v4_high_RT.g` with what the paper runs set
@@ -41,8 +51,7 @@ IRSp53_dimer IRSp53_inactive; Rac_Rev_Reac (Kf 0.5) and Tiam_Rev_Reac (Kf 1.0)
 one-way; the Metab reactions off; the five PP1 dephosphorylations of CaMKII at
 kcat x5 (Km kept) and both CaM off-rates of CaMKII x5 (active CaMKII decays with
 tau ~15 s, against ~96 s before); the diffusion constants (the rule is in the
-file's header). Data in `data/` made before 20 Dec 2026 used the old model and
-need re-running. `make_fig4_data.py` adds the initial active and inactive
+file's header). `make_fig4_data.py` adds the initial active and inactive
 IRSp53 and the glutamate input. Glutamate is released 0.5 µm
 above the middle of the dendrite and reaches it with the analytical 3-D
 diffusion profile of the paper (Eq. S36). In the single-voxel model the
@@ -117,7 +126,7 @@ is Camui·(1 − f).
 * At dendritic Ca the fit needs a 14 times faster K_T and is poorer (RMSD
   0.15, signal peak at 22 s instead of 10 s).
 
-## Differences from the paper code
+## Differences from the first submission
 
 * The paper runs used the first-order spine driver (`makeNewSpine.py`,
   rdesigneur) on a 10 µm dendrite in 0.1 µm compartments, with glutamate

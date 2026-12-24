@@ -12,11 +12,12 @@ correlated zone, orange elsewhere).
 The time step per frame grows (0.5 s up to 60 s, 1 s up to 200 s, then 3 s),
 as the paper's movie sped up after the first minutes.
 
-Needs the run's full _fields.npz (fig5_prod1_fields_seed5.tgz), _pulses.csv,
-and the prod1 traj.csv.gz and runs.csv (pack_prod1.bat).
+Reads data/prod1 here (the run's Ca and active IRSp53 fields, pulses, traj
+rows and runs.csv, from Fig5/store_fig5_data.py), or a full prod1 run folder
+with --folder (needs the run's _fields.npz).
 
 Usage:  python3 make_movie4.py [--kcat 50] [--pattern corr|pois] [--seed 5]
-        writes Supp_mov_4_v2_kcat<k>_<pattern>_seed<s>.mp4 and .gif here
+        writes Supp_mov_4.mp4 and .gif here
 """
 import argparse
 import glob
@@ -30,7 +31,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 FIG5 = os.path.join(os.path.dirname(HERE), "Fig5")
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-ap.add_argument("--folder", default=os.path.join(FIG5, "runs", "prod1"))
+ap.add_argument("--folder", default=os.path.join(HERE, "data", "prod1"))
 ap.add_argument("--kcat", type=float, default=50.0)
 ap.add_argument("--pattern", choices=("corr", "pois"), default="corr")
 ap.add_argument("--seed", type=int, default=5)
@@ -152,7 +153,7 @@ def draw(i):
     n_txt.set_text(f"{len(near)} domes;  {step * a.fps:g} s of model time per s")
 
 
-out = a.out or os.path.join(HERE, f"Supp_mov_4_v2_kcat{a.kcat:g}_{a.pattern}_seed{a.seed}")
+out = a.out or os.path.join(HERE, "Supp_mov_4")
 writer = FFMpegWriter(fps=a.fps, codec="libx264", extra_args=["-pix_fmt", "yuv420p"])
 with writer.saving(fig, out + ".mp4", dpi=100):
     for i in range(len(times)):

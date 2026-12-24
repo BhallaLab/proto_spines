@@ -27,11 +27,19 @@ activation. A 200 s table at GLU_DT for every compartment would take GBs, so
 the tables are refilled every simulated second (GluInput), each holding the
 next second, with the contributions of all pulses in the KERNEL_T before it.
 
-Stimulus patterns (from tag.py / poisson_time.py of the paper code):
-  main_pattern   panels C-I: correlated bursts in a 10 um zone (25-35 um),
-                 uncorrelated bursts elsewhere (10-24 and 35-40 um), the same
-                 number of each; 4 pulses at 100 Hz per burst
-  pair_pattern   panel A: nb bursts at freq Hz at two sites `spacing` apart
+Stimulus patterns (bursts of 4 pulses at 100 Hz):
+  uniform_pattern  panels B-I (run_fig5.py --rate-um > 0): synapses along the
+                   whole dendrite at the same rate per um; correlated in the
+                   20-30 um zone (correlated-with-jitter: each synapse joins
+                   each shared event with probability --corr-p, jittered by
+                   --jitter), independent Poisson elsewhere
+  prepair_pattern  panel A: a preformed spine at site 1 (optionally with its
+                   own bursts) and nb bursts at freq Hz at site 2, `spacing` away
+  main_pattern, pair_pattern  the first submission's patterns (tag.py /
+                   poisson_time.py), kept for comparison
+
+The module constants below are the defaults of run_fig5.py; the production
+runs set every model option explicitly (make_screen.py, make_pairA_screen.py).
 
 run() writes a heartbeat line to the log every simulated second.
 """

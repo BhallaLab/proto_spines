@@ -28,13 +28,10 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-import paramset  # noqa: E402  (--v2)
-SUFFIX = paramset.SUFFIX
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--data", default=os.path.join(HERE, "data" + SUFFIX))
-ap.add_argument("--out", default=os.path.join(HERE, f"Fig2{SUFFIX}.png"))
-ap.add_argument("--v2", action="store_true", help="parameter set v2 (../paramset.py): data_v2/, Fig2_v2.png")
+ap.add_argument("--data", default=os.path.join(HERE, "data"))
+ap.add_argument("--out", default=os.path.join(HERE, "Fig2.png"))
 ap.add_argument("--show", action="store_true")
 args = ap.parse_args()
 if not args.show:
@@ -146,7 +143,7 @@ for _, r in rows.iterrows():
     draw_dome(a, r, color="C0")
 xs = rows.iloc[1]["sstart"] * 1e6 + SHIFT
 a.plot([xs, xs], [0, rows["height"].max() * 1e6], "k", linestyle="-.")
-a.set_title(f"t = {two[-1]:.1f} s", fontsize="small")
+a.set_title(f"t = {two[-1]:.2f} s", fontsize="small")
 # bottom: the merged dome right after the merge, then every 10 s until it settles
 a = d_ax[1]
 cols = matplotlib.colormaps["viridis"](np.linspace(0, 0.9, len(snaps)))
@@ -228,7 +225,7 @@ aF.set_xlim([0, 1])
 aF.legend(frameon=False)
 aF.spines[["top", "right"]].set_visible(False)
 pd.DataFrame(dict(conc=CONC_F, sim=e_sim, E_min=e_min, Ws=e_ws)).to_csv(
-    os.path.join(HERE, f"panelF_energies{SUFFIX}.csv"), index=False)
+    os.path.join(HERE, f"panelF_energies.csv"), index=False)
 
 # ------------------------------------------------------------------ G, H: heatmaps
 rows = []
@@ -237,7 +234,7 @@ for kagg in SIM_KAGG:
         s = sim_state(kagg, c)
         rows.append(dict(agg=kagg, conc=c, phitot=s["phitot"], size=s["dome_size"] * 1e6))
 hm = pd.DataFrame(rows)
-hm.to_csv(os.path.join(HERE, f"df_heatmap{SUFFIX}.csv"), index=False)
+hm.to_csv(os.path.join(HERE, f"df_heatmap.csv"), index=False)
 
 
 def heat(a, col, title):

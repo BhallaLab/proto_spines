@@ -54,7 +54,7 @@ if ROOT not in sys.path:
 from protospine_2nd_order.energy import (EnergyParams, NA, dome_area, energy_terms,  # noqa: E402
                                          mu_dome, saddle_area)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import paramset  # noqa: E402  (v1 / v2: mu0)
+import paramset  # noqa: E402  (mu0)
 
 LENGTH = 20e-6                       # dendrite segment, m (paper: Length = 20 um)
 BRANCH_SPLIT = 0.1                   # phi separating the shallow and sharp branches
