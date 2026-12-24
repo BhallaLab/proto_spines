@@ -1,10 +1,10 @@
 # Supplementary Figure 7: size of membrane protrusions in published images
 
 ```bash
-cd SuppFig7_exp_protrusions
+cd protospine_Figs/SuppFig7
 python3 protrusion_figure.py --prevost input_U2OS_prevost_24s.png \
                              --mancinelli input_Neuron_mancinelli_SEM.png
-# -> SuppFig7_width_exp.png   (use -o <file> for another name)
+# -> SuppFig7.png   (use -o <file> for another name)
 ```
 
 The script traces the cell edge in each image, fits a baseline between the feet of the bump and

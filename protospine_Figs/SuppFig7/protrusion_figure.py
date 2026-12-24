@@ -30,9 +30,9 @@ Scale
 Requirements: numpy, scipy, matplotlib, pillow   (scikit-image optional)
 
 Usage
-  python protrusion_figure.py --prevost prevost_supp_1.png --mancinelli mancinellu_supp.png
+  python protrusion_figure.py --prevost input_U2OS_prevost_24s.png --mancinelli input_Neuron_mancinelli_SEM.png
   options: --sem-panel 1..8   --prevost-time 0|24|32|50 (four-frame crop only)
-           --smooth-um 0.1    --sem-smooth-um 0.02    -o protrusion_figure.png
+           --smooth-um 0.1    --sem-smooth-um 0.02    -o SuppFig7.png
 """
 import argparse
 import numpy as np
@@ -403,7 +403,7 @@ def main():
     ap.add_argument("--sem-panel", type=int, default=1)
     ap.add_argument("--smooth-um", type=float, default=0.1)
     ap.add_argument("--sem-smooth-um", type=float, default=0.02)
-    ap.add_argument("-o", "--out", default="SuppFig7_width_exp.png")
+    ap.add_argument("-o", "--out", default="SuppFig7.png")
     a = ap.parse_args()
 
     u2 = measure_u2os(load_rgb(a.prevost), a.prevost_time, a.prevost_frame_um, a.smooth_um)
