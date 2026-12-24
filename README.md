@@ -58,7 +58,7 @@ are assembled.
 | Fig 1 | Energy landscapes of a membrane dome: shallow and sharp branches, phase diagrams, energy terms, shapes (C–J) | `python3 plot_fig1.py` | `make_fig1_data.py`: ~10 CPU-hours, ~30 min on 32 cores | [Fig1](protospine_Figs/Fig1/README.md) |
 | Fig 2 | Wave pinning vs energy minimisation: merging, wave speed, steady-state energies, where spines form (D–H; A, B stored) | `python3 plot_fig2.py` | `make_fig2_data.py`: ~1 CPU-hour, ~10 min on 16 cores | [Fig2](protospine_Figs/Fig2/README.md) |
 | Fig 3 | Spine formation, competition and merging (A–I) | `python3 plot_fig3.py` | `make_fig3_data.py`: ~30 CPU-hours, 20–25 min on 120 cores | [Fig3](protospine_Figs/Fig3/README.md) |
-| Fig 4 | Signalling model against experiments: glutamate, Ca, CaMKII (Camui-α), Rac1-GTP, active IRSp53 (B–F) | `python3 plot_fig4.py` | `make_fig4_data.py`: ~10 s; MOOSE | [Fig4](protospine_Figs/Fig4/README.md) |
+| Fig 4 | Signalling model against experiments: glutamate, Ca, CaMKII (Camui-α), Rac1-GTP, active IRSp53 (B–F) | `python3 plot_fig4.py` | `make_fig4_data.py`: ~1 min; MOOSE | [Fig4](protospine_Figs/Fig4/README.md) |
 | Fig 5 | Proto-spines driven by synaptic input: pair outcomes (A), correlated vs uncorrelated input (B–I) | `python3 make_fig5.py` | two server screens, ~4 h + ~2 h on 128 cores; MOOSE | [Fig5](protospine_Figs/Fig5/README.md) |
 | Movies 1–4 | Dome growth on the landscape; Fig 5A outcomes; a Fig 5 run | `python3 make_movie1.py` etc. | from stored data | [Movies](protospine_Figs/Movies/README.md) |
 

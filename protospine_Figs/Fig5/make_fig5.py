@@ -82,6 +82,8 @@ def load(folder):
     d["key"] = d.run.str.rstrip("_")
     d = d.merge(s[["key", "run_id", "t_end"]], on="key")
     d = d.merge(dome_area(folder), on=["run_id", "uid"], how="left")
+    d, n = K.stitch(d)
+    print(f"stitched {n} continuation records into their domes ({len(d)} domes)")
     d["region"] = region(d.x_mean)
     return s, d
 

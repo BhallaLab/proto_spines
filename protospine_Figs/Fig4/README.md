@@ -17,7 +17,7 @@ A few seconds; MOOSE is not needed to plot.
 ## Regenerate the data
 
 ```bash
-python3 make_fig4_data.py        # the five runs -> data/fig4_*.csv (about 10 s, in parallel)
+python3 make_fig4_data.py        # the five runs -> data/fig4_*.csv (about 1 min, in parallel)
 ```
 
 Needs MOOSE 4.0.0.dev20261008 with jardesigner (`moose` and

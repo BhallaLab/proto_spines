@@ -104,6 +104,51 @@ def zone_events(folder, run, zone, ev_win=0.5):
     return events
 
 
+# Stitching: the driver re-identifies domes from the bound-membrane profile at
+# each shape update. When a stochastic nucleus appears next to an old dome, the
+# old dome can be folded into the nucleus's new uid (logged as a drop,
+# reason 'absorbed'): the new uid starts with the old dome's dimers and age,
+# so one dome is recorded as two, the second short-lived. A record born with
+# more than STITCH_N dimers within STITCH_DT s and STITCH_DX um of a dome that
+# was just absorbed is joined to it.
+STITCH_N, STITCH_DT, STITCH_DX = 100.0, 0.5, 0.6
+
+
+def stitch(d):
+    """Join continuation records into their predecessors (see STITCH_N);
+    returns (d, number of records joined)."""
+    keep, joined = [], 0
+    for _, g in d.groupby("key", sort=False):
+        g = g.sort_values("birth")
+        recs = g.to_dict("records")
+        open_ = []                                 # absorbed records, by end time
+        alias = {}                                 # index in recs -> index of the chain head
+        for i, r in enumerate(recs):
+            if r["N_birth"] > STITCH_N:
+                for j in reversed(open_):
+                    a = recs[j]
+                    if (r["birth"] - STITCH_DT <= a["last"] <= r["birth"]
+                            and abs(a["x_last"] - r["x_birth"]) <= STITCH_DX):
+                        h = alias.get(j, j)
+                        head = recs[h]
+                        w0, w1 = head["life"], r["life"]
+                        head["x_mean"] = (head["x_mean"] * w0 + r["x_mean"] * w1) / max(w0 + w1, 1e-9)
+                        for k in ("last", "alive", "end", "N_last", "f_last", "core", "rim", "x_last"):
+                            head[k] = r[k]
+                        head["life"] = head["last"] - head["birth"]
+                        head["N_max"] = max(head["N_max"], r["N_max"])
+                        head["area"] = np.fmax(head.get("area", np.nan), r.get("area", np.nan))
+                        alias[i] = h
+                        open_.remove(j)
+                        joined += 1
+                        break
+            if r["end"] == "absorbed":
+                open_.append(i)
+            open_ = [j for j in open_ if recs[j]["last"] >= r["birth"] - STITCH_DT]
+        keep += [r for i, r in enumerate(recs) if i not in alias]
+    return pd.DataFrame(keep), joined
+
+
 def load_run(folder, run):
     """Trajectory samples and dome table of one run (run tag without the
     trailing underscore or with it)."""
@@ -114,6 +159,8 @@ def load_run(folder, run):
                                                             chunksize=2_000_000))
     d = pd.concat(c[c.run.str.rstrip("_") == key] for c in pd.read_csv(
         os.path.join(folder, "domes.csv.gz"), chunksize=500_000))
+    d["key"] = key
+    d, _ = stitch(d)
     return tr, d
 
 

@@ -17,7 +17,7 @@ Fig 4.
 | B | Lifetime of domes with Poisson input everywhere, inside the zone (C, 20–30 µm) vs outside (NC, 5–14 and 36–45 µm), Tiam kcat 50 /s: no difference (control) |
 | C | Intervals between successive burst onsets inside the correlated zone (C) and outside (NC): the input statistics |
 | D–F | Kymographs of one run with a correlated zone at Tiam kcat 20, 50 and 200 /s, 200–500 s: dome size (dimers) along the dendrite |
-| G–I | Dome lifetime, density and area, C vs NC, over kcat. At kcat 50: lifetime 103 vs 94 s, density 0.73 vs 0.47 /µm, area 0.156 vs 0.080 µm² |
+| G–I | Dome lifetime, density and area, C vs NC, over kcat. At kcat 50: lifetime 106 vs 97 s, density 0.74 vs 0.48 /µm, area 0.161 vs 0.081 µm² |
 
 Panels B–I come from the production screen prod1: Tiam kcat 20, 50 and
 200 /s; a correlated zone (each synapse joins each shared event with
@@ -26,6 +26,17 @@ seeds each; 900 s per run. Statistics use domes that lived ≥ 5 s; lifetimes,
 domes born after 200 s (the warm-up of active IRSp53) and at least 150 s
 before the end. Tests: Mann-Whitney per dome (lifetime, area), Wilcoxon
 signed-rank over seeds (density).
+
+Dome records are stitched before the statistics. The driver re-identifies
+domes from the bound-membrane profile at each shape update, and when a
+stochastic nucleus appears next to an old dome, the old dome can be folded
+into the nucleus's new uid: the new record starts with the old dome's dimers
+and age and dies soon after, so one dome is counted as two, the second
+short-lived. A record born with more than 100 dimers within 0.5 s and 0.6 µm
+of a dome that was just absorbed is joined to it (`stitch` in
+`plot_kymo_digest.py`). In prod1 this joins 3383 of 40070 records; without
+it, 8% of the domes in the lifetime panels live under 30 s (a bulge near
+zero), with it 3%.
 
 `make_fig5.py` also writes the D–F kymographs as separate 2:1 images
 (`Fig5_kymo_kcat<k>.png`, 200 s to the end of the run, with the zone's input
