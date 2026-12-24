@@ -12,7 +12,7 @@ settings and parameter values of either version of the paper.  Concentrations
     grids       : fig3_1min = Fig3/1_minute/run_paper_grid.sh  (163 runs, panels D-I)
                   fig3_3min = Fig3/3_minutes/run_paper_grid.sh (63 runs, panel A)
 
---paper v1 (tag v1-submission, OLD/source_codes_Fig3)
+--paper v1 (tag v1-submission, old_model/first_submission/source_codes_Fig3)
     k_hat = 40 kT, k_agg = -60, threshold 0.4 uM
     formation   : N=1, 0.6/0.8/1.2/1.4 uM, delay 0
     merger      : N=2, 1.4 uM, spacing 0.8 um, delay 5 s            (Fig 2D / Fig 3 merge)

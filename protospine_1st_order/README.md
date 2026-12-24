@@ -5,8 +5,8 @@ the model as published) and `proto_spines/protospine_2nd_order/` (model being
 revised). Below, `<pkg>` stands for either folder name.
 
 A single, tested implementation of the IRSp53 proto-spine energy and the
-dendrite-level simulation that was duplicated across `OLD/Fig1/` and
-`OLD/source_codes_Fig2..5/`.
+dendrite-level simulation that was duplicated across `old_model/first_submission/Fig1/` and
+`old_model/first_submission/source_codes_Fig2..5/`.
 
 | file | contents |
 |---|---|
@@ -92,7 +92,7 @@ be = MooseRD(length=20e-6, extra_chem=lambda cp: load_kkit_into(
 * New optimiser reaches the same minimum as the original `trust-constr` call
   (identical to 5 significant figures) at 4–60× less time and never hits NaNs.
 * Formation at 1.4 µM: rm, θ, φ, rp agree with the original
-  `OLD/source_codes_Fig3/makeNewSpine.py` to < 1 % from t = 3 s on (both backends).
+  `old_model/first_submission/source_codes_Fig3/makeNewSpine.py` to < 1 % from t = 3 s on (both backends).
   Original: 10 min 17 s wall for 10 s simulated. Here: 1.7 s (NumPy), 71 s (MOOSE).
 
 * Revised paper (main @ d590f4f, `--paper v2`): N = 1 formation at 0.4 and 0.8 µM

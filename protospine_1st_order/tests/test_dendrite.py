@@ -1,4 +1,4 @@
-"""Driver regression against the original OLD/source_codes_Fig3/makeNewSpine.py.
+"""Driver regression against the original old_model/first_submission/source_codes_Fig3/makeNewSpine.py.
 
 Reference values come from running the original code (MOOSE 4, acc49 model,
 chemTurnOff=True) with

@@ -8,6 +8,10 @@ protospine_Figs/
   landscape.py        shared code: energy landscape of a membrane dome
   Fig1/  ...  Fig5/   one folder per figure
 protospine_2nd_order/ the model (energy, dendrite simulation) used by all figures
+protospine_1st_order/ the first-submission model, repackaged (regression tests)
+old_model/            figure code and data of the earlier model, kept for reference:
+  first_submission/   as at the first submission (also tag v1-submission)
+  Fig1/ ... SuppFig8/ as revised after review (also tag v2-review)
 ```
 
 The figures use the revised ("second-order") model in `protospine_2nd_order/`.
@@ -16,7 +20,7 @@ See its `README.md` for how it differs from the model of the first submission.
 ## Setup
 
 ```bash
-git clone --depth 1 --branch protospine-package https://github.com/BhallaLab/proto_spines.git
+git clone --depth 1 https://github.com/BhallaLab/proto_spines.git
 cd proto_spines
 pip install numpy scipy pandas matplotlib
 ```

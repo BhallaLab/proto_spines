@@ -6,8 +6,8 @@
 
 # Proto-spine code: consistency audit and design notes
 
-Survey date 2026-11-12. "Original" refers to the code in `OLD/Fig1/` and
-`OLD/source_codes_Fig2..5/`. All numbers below were measured, not estimated, unless
+Survey date 2026-11-12. "Original" refers to the code in `old_model/first_submission/Fig1/` and
+`old_model/first_submission/source_codes_Fig2..5/`. All numbers below were measured, not estimated, unless
 marked otherwise. Scripts: `<pkg>/tests/`.
 
 ---------------------------------------------------------------------------
