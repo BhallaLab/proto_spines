@@ -11,6 +11,8 @@ kcal/mol (paramset.py, as Figs 1-3), nucleus edge energy 2 kT, IRSp53_dimer
 2 uM, bursts of 4 pulses at 100 Hz from Poisson synapses at 1 Hz, 0.05
 synapses per um.
 
+suppS8 (Supp Fig 8 B-I): prod1 with bursts of 10 pulses at 40 Hz: 120 runs.
+
 Writes runs/<name>/jobs.txt (one command per line, relative to this folder)
 and runs/<name>/params.csv.
 
@@ -42,6 +44,9 @@ PRESETS = {
                       dict(name="pois", grid=dict(corr_p=[0.0])),
                   ]),
 }
+# Supp Fig 8 B-I: prod1 with bursts of 10 pulses at 40 Hz
+PRESETS["suppS8"] = dict(PRESETS["prod1"], grid=dict(PRESETS["prod1"]["grid"], burst_n=[10],
+                                                     burst_dt=[0.025]))
 FIXED = dict(chem_dx=0.2, dt=1e-3)
 MAX_SPINES = 150                     # 3 per um: stop a run that fills the dendrite
 

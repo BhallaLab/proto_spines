@@ -1,5 +1,6 @@
 # Made by the figure scripts (plot_fig*.py, make_fig5*.py, make_movie*.py)
 Fig*/Fig*.png
+SuppFig*/SuppFig*.png
 Fig4/Camui_translocation.png
 Fig*/phase_*uM.csv
 Fig*/panelF_energies.csv

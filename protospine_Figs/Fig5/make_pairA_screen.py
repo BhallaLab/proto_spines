@@ -16,7 +16,11 @@ The two sites are --spacing apart, centred on the 50 um dendrite (site 1 on
 the 0.1 um chemistry grid). The outcome (spine 1 only, spine 2 only, both,
 merged, none) is read at 85 s (make_fig5.py --pair-t).
 
-Presets:
+Presets (supplementary screens below pairA4):
+  suppS5   Supp Fig 5: pairA4's grid with 3-7 bursts: 910 jobs
+  suppS8A  Supp Fig 8 A: pairA4 with bursts of 10 pulses at 40 Hz: 182 jobs
+  suppS4   Supp Fig 4: site 2 alone, 8 bursts 1 s apart, Tiam 0.5-4 x Rac
+           0.5-4 x IRSp53 1-4 uM: 48 jobs
   pairA4  Fig 5A: background Kb 0.005 /s (an unaided nucleus dies) on 14
           spacings x 13 intervals: 182 jobs, 45-57 min each on the server
           (two waves on 128 cores)
@@ -38,6 +42,22 @@ PRESETS = {
         extra=dict(nb1=0, seed1_n=1000, seed_pool="inactive", seed_n=0, freq1=1.0,
                    infuse_w=0.4, nuc2_n=15)),
 }
+_A4 = PRESETS["pairA4"]
+_IBI = (0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0)
+# Supp Fig 5: the pairA4 grid with 3-7 bursts at site 2 (8 bursts is pairA4)
+PRESETS["suppS5"] = dict(_A4, inputs={f"nb{nb}_ibi{ibi:g}": dict(nb=nb, freq=1.0 / ibi, glu_tau=0.01)
+                                      for nb in range(3, 8) for ibi in _IBI})
+# Supp Fig 8 A: pairA4 with bursts of 10 pulses at 40 Hz
+PRESETS["suppS8A"] = dict(_A4, extra=dict(_A4["extra"], burst_n=10, burst_dt=0.025))
+# Supp Fig 4: site 2 alone (no spine at site 1), 8 bursts 1 s apart, over
+# total Tiam x Rac x IRSp53 (mM); read: peak size of the dome
+PRESETS["suppS4"] = dict(
+    basal=[0.005], spacing=[2.0],
+    inputs={"nb8_ibi1": dict(nb=8, freq=1.0, glu_tau=0.01)},
+    vary=_A4["vary"] + [{f"tiam{c:g}": dict(tiam=c * 1e-3) for c in (0.5, 1, 2, 4)},
+                        {f"rac{c:g}": dict(rac=c * 1e-3) for c in (0.5, 1, 2, 4)},
+                        {f"dim{c:g}": dict(dimer=c * 1e-3) for c in (1, 2, 4)}],
+    extra=dict(_A4["extra"], single=True))
 FIXED = dict(pattern="prepair", nb1=8, first1=15, seed1_t=20, gap=5, seed_n=50,
              no_stochastic=True, kcat=50, runtime=150, chem_dx=0.1, dt=0.001, edge=2,
              dimer=0.002, mu0=-6, khat=80, k71=0, max_spines=150, gate_h=2, krel=0.01,

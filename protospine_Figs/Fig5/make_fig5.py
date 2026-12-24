@@ -72,7 +72,9 @@ def dome_area(folder):
     return a
 
 
-def load(folder):
+def load(folder, extra=None):
+    """(summary, per-dome table) of a prod screen; extra: more per-dome
+    columns (run_id, uid, ...), merged before stitching."""
     s = pd.read_csv(os.path.join(folder, "summary.csv"))
     s["key"] = s.run.str.rstrip("_")
     runs = pd.read_csv(os.path.join(folder, "runs.csv"))
@@ -82,6 +84,8 @@ def load(folder):
     d["key"] = d.run.str.rstrip("_")
     d = d.merge(s[["key", "run_id", "t_end"]], on="key")
     d = d.merge(dome_area(folder), on=["run_id", "uid"], how="left")
+    if extra is not None:
+        d = d.merge(extra, on=["run_id", "uid"], how="left")
     d, n = K.stitch(d)
     print(f"stitched {n} continuation records into their domes ({len(d)} domes)")
     d["region"] = region(d.x_mean)

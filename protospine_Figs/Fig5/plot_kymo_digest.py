@@ -137,7 +137,9 @@ def stitch(d):
                             head[k] = r[k]
                         head["life"] = head["last"] - head["birth"]
                         head["N_max"] = max(head["N_max"], r["N_max"])
-                        head["area"] = np.fmax(head.get("area", np.nan), r.get("area", np.nan))
+                        for k in ("area", "dia", "height"):      # largest over the chain
+                            if k in head:
+                                head[k] = np.fmax(head[k], r[k])
                         alias[i] = h
                         open_.remove(j)
                         joined += 1

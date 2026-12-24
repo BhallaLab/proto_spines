@@ -126,6 +126,10 @@ def main():
                          "the reference event (s)")
     ap.add_argument("--burst-n", type=int, default=M.BURST_N,
                     help="pulses per burst (100 Hz); fewer = less glutamate per burst")
+    ap.add_argument("--burst-dt", type=float, default=M.BURST_DT,
+                    help="interval between the pulses of a burst (s): 0.01 = 100 Hz, 0.025 = 40 Hz")
+    ap.add_argument("--single", action="store_true",
+                    help="prepair: no spine at site 1 (Supp Fig 4: site 2 alone)")
     ap.add_argument("--syn-dx", type=float, default=1.0,
                     help="uniform input: spacing of the zone's synapses (um), centred in the zone")
     ap.add_argument("--death-c", choices=("max", "mean"), default="max",
@@ -179,6 +183,7 @@ def main():
                  "add --rate-test to scale further")
 
     M.BURST_N = a.burst_n                                  # read by _bursts at pattern time
+    M.BURST_DT = a.burst_dt
     M.SOURCE = a.source                                    # likewise
     if a.pattern == "main":
         if a.rate_um > 0:
@@ -209,6 +214,7 @@ def main():
                         (f"P{a.corr_p:g}j{a.jitter*1e3:g}_" if a.corr_p is not None else "") +
                         (f"sdx{a.syn_dx:g}_" if a.syn_dx != 1.0 else "") +
                         (f"bn{a.burst_n}_" if a.burst_n != 4 else "") +
+                        (f"bdt{a.burst_dt * 1e3:g}_" if a.burst_dt != 0.01 else "") +
                         (f"d{a.death_c}e{a.death_edge if a.death_edge is not None else a.edge:g}m{a.death_mult:g}_"
                          if (a.death_c, a.death_edge, a.death_mult) != ("max", None, 1.0) else "") +
                         (f"pp{a.pp1:g}co{a.camoff:g}_" if (a.pp1, a.camoff) != (1.0, 1.0) else "") +
@@ -261,7 +267,7 @@ def main():
                   file=log)
         if a.pattern == "prepair":                  # spine at site 1 from t = 0; site 2 by the input
             sn = a.seed_n or None
-            seeds = [SpineSeed(seed_t, info["seeds"][0], n=a.seed1_n or sn)]
+            seeds = [] if a.single else [SpineSeed(seed_t, info["seeds"][0], n=a.seed1_n or sn)]
             if a.seed2_t is not None:
                 seeds.append(SpineSeed(a.seed2_t, info["seeds"][1], n=sn))
             elif a.seed_site2:                     # 50 ms after its k-th burst
