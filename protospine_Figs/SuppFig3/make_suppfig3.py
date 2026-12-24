@@ -143,38 +143,52 @@ def main():
     plot(a.out)
 
 
+# Map time windows, from the first submission's heatmap script: chemistry to 180 s
+# after the first pulse; Ca only to just past the input (60 s single, 12 s bursts).
+MAP_TMAX = 180.0
+CA_TMAX = {"single": 70.0, "b40": 12.0, "b100": 12.0}
+
+
 def plot(out):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     labels = {"Ca": "Ca", "CaMKII": "CaMKII$_{act}$", "Tiam": "Tiam$_{act}$", "Rac": "Rac-GTP",
               "IRSp53": "IRSp53$_{act}$"}
-    plt.rcParams.update({"font.size": 12})
-    fig = plt.figure(figsize=(15, 17))
-    gs = fig.add_gridspec(7, 3, height_ratios=[1] * 5 + [1.1, 1.1], hspace=0.55, wspace=0.3,
-                          left=0.07, right=0.95, top=0.93, bottom=0.04)
+    plt.rcParams.update({"font.size": 18})
+    fig = plt.figure(figsize=(18, 18))
+    outer = fig.add_gridspec(2, 1, height_ratios=[5, 2.3], hspace=0.15,
+                             left=0.07, right=0.96, top=0.94, bottom=0.035)
+    gmap = outer[0].subgridspec(5, 3, hspace=0.3, wspace=0.42)
+    gprof = outer[1].subgridspec(2, 3, hspace=0.55, wspace=0.42)
     rows = []
     for j, pat in enumerate(PATTERNS):
         z = np.load(run_name(pat, MAP_Y))
         on = z["t"] >= SETTLE
         t = z["t"][on] - SETTLE
         for i, k in enumerate(SPECIES):
-            ax = fig.add_subplot(gs[i, j])
-            m = z[f"{k}_map"][on]
-            im = ax.imshow(m.T, aspect="auto", origin="lower", cmap="cividis",
-                           extent=(t[0], t[-1], 0, LENGTH * 1e6))
+            ax = fig.add_subplot(gmap[i, j])
+            tmax = (CA_TMAX[pat] if k == "Ca" else MAP_TMAX)
+            keep = t <= tmax
+            m = z[f"{k}_map"][on][keep]
+            im = ax.imshow(m, aspect="auto", origin="lower", cmap="cividis",
+                           extent=(0, LENGTH * 1e6, t[keep][0], t[keep][-1]))
             cb = fig.colorbar(im, ax=ax, pad=0.02)
-            cb.set_label("µM", fontsize=10)
-            cb.ax.tick_params(labelsize=9)
-            ax.set_title(labels[k], fontsize=11)
-            ax.set_ylabel("x (µm)", fontsize=10)
-            ax.tick_params(labelsize=9)
+            cb.set_label("µM", fontsize=19)
+            cb.ax.tick_params(labelsize=17.5)
+            cb.locator = matplotlib.ticker.MaxNLocator(3); cb.update_ticks()
+            ax.set_title(labels[k], fontsize=16.5)
+            ax.set_ylabel("Time (s)", fontsize=19)
+            ax.tick_params(labelsize=17.5)
+            ax.set_xticks([0, 5, 10])
             if i == len(SPECIES) - 1:
-                ax.set_xlabel("Time from first pulse (s)", fontsize=10)
+                ax.set_xlabel("x (µm)", fontsize=19)
+            else:
+                ax.tick_params(labelbottom=False)
             if i == 0:
-                ax.text(-0.22, 1.25, "ABC"[j], transform=ax.transAxes, fontsize=20, fontweight="bold")
+                ax.text(-0.3, 1.2, "ABC"[j], transform=ax.transAxes, fontsize=20, fontweight="bold")
                 ax.text(0.5, 1.45, PATTERNS[pat]["title"], transform=ax.transAxes, ha="center",
-                        fontsize=12, fontweight="bold")
+                        fontsize=18)
         for y in HEIGHTS:
             z = np.load(run_name(pat, y))
             on = z["t"] >= SETTLE                       # peaks after the input starts
@@ -189,14 +203,14 @@ def plot(out):
                                             ("IRSp53_peak", "g", "peak IRSp53$_{act}$ (µM)"))):
         top = 1.1 * df[col].max()
         for j, pat in enumerate(PATTERNS):
-            ax = fig.add_subplot(gs[5 + r, j])
+            ax = fig.add_subplot(gprof[r, j])
             d = df[df.pattern == pat]
             ax.plot(d.y, d[col], "-*", color=colour, lw=2, ms=9)
             ax.set_ylim(0, top)
-            ax.set_ylabel(lab, fontsize=11)
-            ax.set_xlabel("Release height y (µm)", fontsize=11)
+            ax.set_ylabel(lab, fontsize=16.5)
+            ax.set_xlabel("Release height y (µm)", fontsize=16.5)
             ax.spines[["top", "right"]].set_visible(False)
-            ax.text(-0.22, 1.08, "DEFGHI"[3 * r + j], transform=ax.transAxes, fontsize=20,
+            ax.text(-0.3, 1.1, "DEFGHI"[3 * r + j], transform=ax.transAxes, fontsize=20,
                     fontweight="bold")
     fig.savefig(out, dpi=150)
     print(out)

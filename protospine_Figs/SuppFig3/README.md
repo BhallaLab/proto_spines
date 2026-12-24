@@ -14,7 +14,7 @@ Fig 5 production runs: Tiam kcat 50, IRSp53_inactive 2 µM.
 
 | Panel | Content |
 |---|---|
-| A, B, C | Space–time maps of Ca, total active CaMKII, active Tiam (Tiam1), Rac-GTP and IRSp53_active, for a release at y = 0.25 µm (Fig 5's height). A: 60 single pulses at 1 Hz. B: 6 bursts of 10 pulses at 40 Hz, one burst per second. C: 15 bursts of 4 pulses at 100 Hz, 5 bursts per second (Fig 5's burst). The Ca maps show the largest value in each 0.1 s bin |
+| A, B, C | Space–time maps of Ca, total active CaMKII, active Tiam (Tiam1), Rac-GTP and IRSp53_active, for a release at y = 0.25 µm (Fig 5's height). A: 60 single pulses at 1 Hz. B: 6 bursts of 10 pulses at 40 Hz, one burst per second. C: 15 bursts of 4 pulses at 100 Hz, 5 bursts per second (Fig 5's burst). Position x along the dendrite runs across, time up. The Ca maps show the largest value in each 0.1 s bin, up to 70 s (A) or 12 s (B, C); the other maps run to 180 s, as in the first submission |
 | D, E, F | Peak of the dendrite-mean Ca against release height y (0.1–7 µm), for the three patterns |
 | G, H, I | Peak of the dendrite-mean IRSp53_active against y |
 
