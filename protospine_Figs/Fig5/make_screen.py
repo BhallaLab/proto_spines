@@ -12,6 +12,8 @@ kcal/mol (paramset.py, as Figs 1-3), nucleus edge energy 2 kT, IRSp53_dimer
 synapses per um.
 
 suppS8 (Supp Fig 8 B-I): prod1 with bursts of 10 pulses at 40 Hz: 120 runs.
+suppS8m (optional): suppS8 at 0.02 bursts/s per um, the same pulses per um as
+prod1: 120 runs.
 
 Writes runs/<name>/jobs.txt (one command per line, relative to this folder)
 and runs/<name>/params.csv.
@@ -47,6 +49,9 @@ PRESETS = {
 # Supp Fig 8 B-I: prod1 with bursts of 10 pulses at 40 Hz
 PRESETS["suppS8"] = dict(PRESETS["prod1"], grid=dict(PRESETS["prod1"]["grid"], burst_n=[10],
                                                      burst_dt=[0.025]))
+# Supp Fig 8 B-I, input-matched (optional): as suppS8 at 0.02 bursts/s per um,
+# so 10 pulses x 0.02 = Fig 5's 4 x 0.05 pulses/s per um
+PRESETS["suppS8m"] = dict(PRESETS["suppS8"], grid=dict(PRESETS["suppS8"]["grid"], rate_um=[0.02]))
 FIXED = dict(chem_dx=0.2, dt=1e-3)
 MAX_SPINES = 150                     # 3 per um: stop a run that fills the dendrite
 
