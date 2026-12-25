@@ -1,0 +1,21 @@
+stitched 7863 continuation records into their domes (63246 domes)
+  lifetime (s), Poisson, kcat 50: C vs NC p 3.53e-01, n 858 / 1494
+  lifetime (s), kcat 20: C vs NC p 5.88e-05, n 892 / 1116
+  lifetime (s), kcat 50: C vs NC p 3.44e-02, n 1064 / 1468
+  lifetime (s), kcat 200: C vs NC p 2.12e-05, n 1320 / 2136
+  density (/µm), kcat 20: C vs NC p 1.91e-06, n 20 / 20
+  density (/µm), kcat 50: C vs NC p 1.91e-06, n 20 / 20
+  density (/µm), kcat 200: C vs NC p 1.05e-04, n 20 / 20
+  area (µm²), kcat 20: C vs NC p 2.49e-137, n 1142 / 1418
+  area (µm²), kcat 50: C vs NC p 6.77e-133, n 1356 / 1869
+  area (µm²), kcat 200: C vs NC p 2.64e-59, n 1673 / 2696
+<repo>/figures/SuppFig8.png
+A: 3 bursts at 85 s, Kb 0.005 {'vary0': 'inf150', 'vary1': 'it5'}: site1 0, site2 34, both 135, merged 13, none 0
+B: Poisson kcat 50: life median C 104 s, NC 104 s (n 858/1494)
+C: intervals < 0.1 s: C 54% (n 8842, rate 0.50/s; Poisson 5%), NC 5% (n 16108, rate 0.45/s; Poisson 4%)
+D-F kcat 20: 134 domes in 200-500 s
+D-F kcat 50: 158 domes in 200-500 s
+D-F kcat 200: 216 domes in 200-500 s
+kcat 20: life C 102 / NC 97 s; density C 0.79 / NC 0.53 /um; area C 0.157 / NC 0.091 um2
+kcat 50: life C 101 / NC 103 s; density C 0.93 / NC 0.74 /um; area C 0.198 / NC 0.136 um2
+kcat 200: life C 95 / NC 98 s; density C 1.05 / NC 0.97 /um; area C 0.197 / NC 0.174 um2

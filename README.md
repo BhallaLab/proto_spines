@@ -39,11 +39,14 @@ pip install -r requirements.txt
 Python 3.10 or later, with numpy, scipy, pandas, matplotlib and pillow. That
 is all that is needed to make every figure and movie from the stored data
 (and ffmpeg for the movies). `make_all_figures.sh` makes all 13 figures
-(Figs 1–5, Supp Figs 1–8) into `figures/` in about 30 s and compares each,
-pixel by pixel, with the copy committed in its folder; `./make_all_figures.sh
-SuppFig` makes only those whose name contains "SuppFig". With package
-versions other than those in `requirements.txt`, small pixel differences are
-expected (and with scikit-image installed, in Supp Fig 7). Regenerating the
+(Figs 1–5, Supp Figs 1–8) into `figures/` in about 30 s and checks each:
+the numbers the script prints (medians, p values, counts, tables) against
+`<Fig>_output.txt` in its folder, and the image pixel by pixel against the
+committed PNG. `./make_all_figures.sh SuppFig` makes only those whose name
+contains "SuppFig". With package versions other than those in
+`requirements.txt` the numbers should still be the same, but small pixel
+differences in text and heatmaps are expected (tested with numpy 2.5,
+pandas 3.1, matplotlib 3.11 from a fresh clone). Regenerating the
 data of Figs 4 and 5 and Supp Figs 3, 4, 5 and 8 also needs MOOSE
 4.0.0.dev20261008 with jardesigner (https://github.com/BhallaLab/moose-core);
 later MOOSE versions do not run the Fig 5 model (see

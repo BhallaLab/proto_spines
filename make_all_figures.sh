@@ -5,11 +5,19 @@
 # later, see the LICENSE file for the full notice.
 #
 # Make every figure of the paper from the data stored in the repository, and
-# compare each with the committed copy (protospine_Figs/<Fig>/<Fig>.png).
+# check each against the committed reference:
+#   numbers  what the script prints (medians, p values, counts, tables), with
+#            the repository path replaced by <repo>, against
+#            protospine_Figs/<Fig>/<Fig>_output.txt. This is the main check.
+#   pixels   the PNG against the committed protospine_Figs/<Fig>/<Fig>.png.
+#            Other versions of matplotlib (and its bundled FreeType) render
+#            text and heatmaps slightly differently, so small pixel
+#            differences are expected when the numbers are the same.
 # Needs only the packages in requirements.txt: no MOOSE, no simulations.
 #
 #   ./make_all_figures.sh             # all figures, into ./figures/
 #   ./make_all_figures.sh SuppFig     # only those whose name contains "SuppFig"
+#   ./make_all_figures.sh --update    # also rewrite the reference *_output.txt
 #   PYTHON=/path/to/python3 ./make_all_figures.sh
 #
 # The committed figures are left alone. Side outputs (separate kymographs,
@@ -30,6 +38,8 @@ if ! "$PY" -c "$NEEDED" 2> /dev/null; then
     exit 1
 fi
 echo "Using $(command -v "$PY") ($("$PY" --version 2>&1))"
+UPDATE=0
+if [ "${1:-}" = "--update" ]; then UPDATE=1; shift; fi
 FILTER="${1:-}"
 
 #   name        folder      command (writes $OUT/<name>.png)
@@ -49,7 +59,7 @@ ENTRIES=(
     "SuppFig8   |SuppFig8  |make_suppfig8.py"
 )
 
-# pixel comparison with the committed PNG: "same", or the largest difference
+# pixel comparison with the committed PNG: same, or the share of pixels that differ
 compare() {
     "$PY" - "$1" "$2" <<'EOF'
 import sys
@@ -57,12 +67,12 @@ import numpy as np
 from PIL import Image
 a, b = (np.asarray(Image.open(f).convert("RGB"), dtype=int) for f in sys.argv[1:3])
 if a.shape != b.shape:
-    print(f"DIFFERENT size {a.shape[1]}x{a.shape[0]} vs {b.shape[1]}x{b.shape[0]}")
+    print(f"pixels differ: size {a.shape[1]}x{a.shape[0]} vs {b.shape[1]}x{b.shape[0]}")
 elif (a == b).all():
-    print("same")
+    print("pixels same")
 else:
     d = np.abs(a - b).max(axis=2)
-    print(f"DIFFERENT: {(d > 0).mean():.2%} of pixels, largest difference {d.max()}/255")
+    print(f"pixels differ in {(d > 0).mean():.1%}")
 EOF
 }
 
@@ -78,10 +88,22 @@ for e in "${ENTRIES[@]}"; do
     t0=$SECONDS
     # shellcheck disable=SC2086
     if (cd "$FIGS/$dir" && "$PY" $cmd --out "$png") > "$log" 2>&1 && [ -f "$png" ]; then
-        printf "%3d s, %s\n" $((SECONDS - t0)) "$(compare "$png" "$FIGS/$dir/$name.png")"
+        txt="$OUT/$name""_output.txt"
+        ref="$FIGS/$dir/$name""_output.txt"
+        sed "s|$ROOT|<repo>|g" "$log" > "$txt"
+        if [ $UPDATE = 1 ]; then
+            cp "$txt" "$ref"; num="numbers written to $(basename "$ref")"
+        elif [ ! -f "$ref" ]; then
+            num="no reference numbers"; fail=1
+        elif cmp -s "$txt" "$ref"; then
+            num="numbers same"
+        else
+            num="NUMBERS DIFFER (diff $txt $ref)"; fail=1
+        fi
+        printf "%3d s, %s; %s\n" $((SECONDS - t0)) "$num" "$(compare "$png" "$FIGS/$dir/$name.png")"
     else
         echo "FAILED (see $log)"
         fail=1
     fi
 done
-[ $fail = 0 ] && echo "All done: figures in $OUT" || { echo "Some figures failed"; exit 1; }
+[ $fail = 0 ] && echo "All done: figures in $OUT" || { echo "Some figures failed or their numbers differ"; exit 1; }
