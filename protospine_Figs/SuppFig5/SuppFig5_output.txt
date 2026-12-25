@@ -1,0 +1,7 @@
+3 bursts: site1 89, site2 69, both 1, merged 0, none 23
+4 bursts: site1 71, site2 108, both 3, merged 0, none 0
+5 bursts: site1 42, site2 130, both 10, merged 0, none 0
+6 bursts: site1 25, site2 138, both 19, merged 0, none 0
+7 bursts: site1 15, site2 116, both 50, merged 1, none 0
+8 bursts: site1 11, site2 87, both 82, merged 2, none 0
+<repo>/figures/SuppFig5.png

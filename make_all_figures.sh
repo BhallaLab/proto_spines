@@ -1,68 +1,109 @@
 #!/bin/bash
-# Regenerate every paper figure from the processed data stored in this repository.
-# Needs only Python + numpy/pandas/scipy/matplotlib/seaborn/h5py/pillow (see requirements.txt);
-# no MOOSE and no raw simulation output. Takes ~1-2 minutes.
-# Figures are written to ./figures/ (compare with ./expected_figures/).
-#   ./make_all_figures.sh            # all figures
-#   ./make_all_figures.sh Fig3       # only entries whose name contains "Fig3"
-set -e
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
+#
+# Make every figure of the paper from the data stored in the repository, and
+# check each against the committed reference:
+#   numbers  what the script prints (medians, p values, counts, tables), with
+#            the repository path replaced by <repo>, against
+#            protospine_Figs/<Fig>/<Fig>_output.txt. This is the main check.
+#   pixels   the PNG against the committed protospine_Figs/<Fig>/<Fig>.png.
+#            Other versions of matplotlib (and its bundled FreeType) render
+#            text and heatmaps slightly differently, so small pixel
+#            differences are expected when the numbers are the same.
+# Needs only the packages in requirements.txt: no MOOSE, no simulations.
+#
+#   ./make_all_figures.sh             # all figures, into ./figures/
+#   ./make_all_figures.sh SuppFig     # only those whose name contains "SuppFig"
+#   ./make_all_figures.sh --update    # also rewrite the reference *_output.txt
+#   PYTHON=/path/to/python3 ./make_all_figures.sh
+#
+# The committed figures are left alone. Side outputs (separate kymographs,
+# panel tables) are written next to the figures in ./figures/ or, for a few
+# tables, in the figure folder (git-ignored). Movies are not remade: see
+# protospine_Figs/Movies/README.md.
+set -u
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-OUT="$ROOT/figures"; mkdir -p "$OUT"
-export MPLBACKEND=Agg          # no windows; scripts still call plt.show(), which is then a no-op
-# Python to use: $PYTHON if set, else the first python3 that has the required packages
-# (e.g. a conda python3 earlier on PATH may lack pandas/seaborn/h5py).
-NEEDED="import numpy, pandas, scipy, matplotlib, seaborn, h5py, PIL"
-if [ -n "$PYTHON" ]; then
-  PY="$PYTHON"
-else
-  PY=""
-  for cand in python3 /usr/bin/python3 /usr/local/bin/python3; do
-    if command -v "$cand" > /dev/null 2>&1 && "$cand" -c "$NEEDED" 2> /dev/null; then PY="$cand"; break; fi
-  done
-  if [ -z "$PY" ]; then
-    echo "No python3 with numpy, pandas, scipy, matplotlib, seaborn, h5py and pillow was found."
-    echo "Install them (pip install -r requirements.txt) or run: PYTHON=/path/to/python3 $0"
-    exit 1
-  fi
-fi
+FIGS="$ROOT/protospine_Figs"
+OUT="$ROOT/figures"
+mkdir -p "$OUT"
+export MPLBACKEND=Agg
+PY="${PYTHON:-python3}"
+NEEDED="import numpy, scipy, pandas, matplotlib, PIL"
 if ! "$PY" -c "$NEEDED" 2> /dev/null; then
-  echo "$PY is missing some of: numpy pandas scipy matplotlib seaborn h5py pillow (see requirements.txt)"
-  exit 1
+    echo "$PY lacks some of numpy, scipy, pandas, matplotlib, pillow:"
+    echo "    pip install -r requirements.txt     (or PYTHON=/path/to/python3 $0)"
+    exit 1
 fi
 echo "Using $(command -v "$PY") ($("$PY" --version 2>&1))"
-FILTER="$1"
+UPDATE=0
+if [ "${1:-}" = "--update" ]; then UPDATE=1; shift; fi
+FILTER="${1:-}"
 
-#   name in figures/                  folder (run from here)                      command                                         file it writes
+#   name        folder      command (writes $OUT/<name>.png)
 ENTRIES=(
-  "Fig1                       |Fig1                                    |plot_essentials.py            |Fig1.png"
-  "Fig2                       |Fig2/fig2_data                          |fig2.py                       |Fig2.png"
-  "Fig3                       |Fig3/1_minute                           |fig3.py                       |Fig3.png"
-  "Fig4                       |Fig4/Ca_chem_quantification             |heatmap_sim.py                |Fig4.png"
-  "Fig5                       |Fig5/poisson_correlations_simult_100    |all_plot.py                   |Fig5.png"
-  "SuppFig1_params            |SuppFig1_params                         |supp_fig1.py                  |SuppFig1_params.png"
-  "SuppFig2_spine_merge       |Fig3/supp_merge_energy                  |compare_energy.py             |energy_comparison.png"
-  "SuppFig3_signaling         |SuppFig3_signaling                      |heatmap_time_trace_heatmap.py |SuppFig3_signaling.png"
-  "SuppFig4_param_sensitivity |SuppFig4_param_sensitivity              |scan_heatmap.py               |size_heatmap_by_dimer.png"
-  "SuppFig5_nb_vary           |Fig5/chemistry_min_spacing_L50_100Hz    |Supp_fig.py                   |Supp_heatmap_nb_3to8_spacing_upto8.png"
-  "SuppFig6_dia_height        |Fig5/poisson_correlations_simult_100    |dia_violin.py                 |dia_violin.png"
-  "SuppFig8_40Hz              |SuppFig8_40Hz/poisson_correlations_simult|all_plot.py                  |SuppFig8_40Hz.png"
-  "SuppFig7_exp_protrusions   |SuppFig7_exp_protrusions                |protrusion_figure.py --prevost input_U2OS_prevost_24s.png --mancinelli input_Neuron_mancinelli_SEM.png|SuppFig7_width_exp.png"
-  "extra_Fig2_energy_compare  |Fig2/fig2_data                          |energy_compare.py             |energy_compare.png"
-  "extra_Fig2_spine_shapes    |Fig2/fig2_data                          |spine_shapes.py               |spine_shapes.png"
-  "extra_Fig5_panelB          |Fig5/poisson_correlations_simult_100    |plot_panelB.py                |panelB.png"
+    "Fig1       |Fig1      |plot_fig1.py"
+    "Fig2       |Fig2      |plot_fig2.py"
+    "Fig3       |Fig3      |plot_fig3.py"
+    "Fig4       |Fig4      |plot_fig4.py"
+    "Fig5       |Fig5      |make_fig5.py"
+    "SuppFig1   |SuppFig1  |make_suppfig1.py"
+    "SuppFig2   |SuppFig2  |make_suppfig2.py"
+    "SuppFig3   |SuppFig3  |make_suppfig3.py"
+    "SuppFig4   |SuppFig4  |make_suppfig4.py"
+    "SuppFig5   |SuppFig5  |make_suppfig5.py"
+    "SuppFig6   |SuppFig6  |make_suppfig6.py"
+    "SuppFig7   |SuppFig7  |protrusion_figure.py --prevost input_U2OS_prevost_24s.png --mancinelli input_Neuron_mancinelli_SEM.png"
+    "SuppFig8   |SuppFig8  |make_suppfig8.py"
 )
+
+# pixel comparison with the committed PNG: same, or the share of pixels that differ
+compare() {
+    "$PY" - "$1" "$2" <<'EOF'
+import sys
+import numpy as np
+from PIL import Image
+a, b = (np.asarray(Image.open(f).convert("RGB"), dtype=int) for f in sys.argv[1:3])
+if a.shape != b.shape:
+    print(f"pixels differ: size {a.shape[1]}x{a.shape[0]} vs {b.shape[1]}x{b.shape[0]}")
+elif (a == b).all():
+    print("pixels same")
+else:
+    d = np.abs(a - b).max(axis=2)
+    print(f"pixels differ in {(d > 0).mean():.1%}")
+EOF
+}
+
 trim() { local s="$1"; s="${s#"${s%%[![:space:]]*}"}"; echo "${s%"${s##*[![:space:]]}"}"; }
 fail=0
 for e in "${ENTRIES[@]}"; do
-  IFS='|' read -r name dir cmd png <<< "$e"
-  name=$(trim "$name"); dir=$(trim "$dir"); cmd=$(trim "$cmd"); png=$(trim "$png")
-  [[ -n "$FILTER" && "$name" != *"$FILTER"* ]] && continue
-  printf "%-28s ... " "$name"
-  log="$OUT/$name.log"
-  if (cd "$ROOT/$dir" && $PY $cmd > "$log" 2>&1); then
-    mv "$ROOT/$dir/$png" "$OUT/$name.png"; echo "ok -> figures/$name.png"
-  else
-    echo "FAILED (see figures/$name.log)"; fail=1
-  fi
+    IFS='|' read -r name dir cmd <<< "$e"
+    name=$(trim "$name"); dir=$(trim "$dir"); cmd=$(trim "$cmd")
+    [[ -n "$FILTER" && "$name" != *"$FILTER"* ]] && continue
+    printf "%-10s ... " "$name"
+    png="$OUT/$name.png"
+    log="$OUT/$name.log"
+    t0=$SECONDS
+    # shellcheck disable=SC2086
+    if (cd "$FIGS/$dir" && "$PY" $cmd --out "$png") > "$log" 2>&1 && [ -f "$png" ]; then
+        txt="$OUT/$name""_output.txt"
+        ref="$FIGS/$dir/$name""_output.txt"
+        sed "s|$ROOT|<repo>|g" "$log" > "$txt"
+        if [ $UPDATE = 1 ]; then
+            cp "$txt" "$ref"; num="numbers written to $(basename "$ref")"
+        elif [ ! -f "$ref" ]; then
+            num="no reference numbers"; fail=1
+        elif cmp -s "$txt" "$ref"; then
+            num="numbers same"
+        else
+            num="NUMBERS DIFFER (diff $txt $ref)"; fail=1
+        fi
+        printf "%3d s, %s; %s\n" $((SECONDS - t0)) "$num" "$(compare "$png" "$FIGS/$dir/$name.png")"
+    else
+        echo "FAILED (see $log)"
+        fail=1
+    fi
 done
-exit $fail
+[ $fail = 0 ] && echo "All done: figures in $OUT" || { echo "Some figures failed or their numbers differ"; exit 1; }

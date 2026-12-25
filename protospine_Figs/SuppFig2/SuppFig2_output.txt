@@ -1,0 +1,7 @@
+<repo>/figures/SuppFig2.png
+A: k_agg -40, theta <= 1.5: crossover 2674 dimers
+A: k_agg -40, theta <= 2.2: crossover 3013 dimers
+A: k_agg -60, theta <= 1.5: crossover 2615 dimers
+B: merger after 3.30 s: 410 + 403 (theta 0.50, 0.49) -> 821 (theta 1.01); G -1332 -> -1466 (-133.4); fixed-N dG -117.6; G at 600 s -7414 (+82.0% from it at the merger)
+C: merger after 148.55 s: 4529 + 3410 (theta 1.50, 1.50) -> 7940 (theta 1.50); G -31251 -> -30453 (+798.0); fixed-N dG +799.9; G at 600 s -32828 (+4.8% from it at the merger)
+D: 1431 mergers (438 nucleus into dome, 993 dome into newborn; 7 with a partner < 5 left out); content 16-1650 (median 608); smaller partner 8-21 (5-95%); fixed-N dG -166.8 to -2.6 kT (median -8.0); equal-halves crossover 2615

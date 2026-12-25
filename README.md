@@ -1,145 +1,99 @@
-# proto_spines
+# Mechano-chemical simulations of proto_spines: code for figures.
 
-Code and processed data for the figures of the proto-spine paper.
+An early version of this study is on [bioRxiv](https://doi.org/10.64898/2026.01.09.697842)
 
-The code as it was at the first submission is kept under the git tag **`v1-submission`**
-(`git checkout v1-submission`).
+Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code
+assist. This program is made freely available under the terms of the GNU GPL
+3.0 or later (SPDX-License-Identifier: GPL-3.0-or-later), see the
+[LICENSE](LICENSE) file for the full notice.
 
----
+This repoisitory provides code and data for the figures and supplementary 
+movies of the proto-spine
+paper. The figures use the second-order proto-spine model in
+`protospine_2nd_order/`; its `README.md` describes the model and how it
+differs from the model of the previous version.
 
-## 1. Running the code
+```
+protospine_2nd_order/   the model: membrane energy, nucleation, dendrite simulation (+ tests)
+protospine_Figs/
+  paramset.py           the membrane parameters shared by the figures (k-hat 80 kT, mu0 -6.0 kcal/mol)
+  landscape.py          energy landscape of one dome in a closed dendrite segment
+  round_data.py         rounds stored data to 6 significant figures
+  Fig1/ ... Fig5/       one folder per figure: scripts, stored data, README
+  SuppFig1/ ... SuppFig8/  the same for the supplementary figures
+  Movies/               supplementary movies 1-4
+make_all_figures.sh     makes every figure from the stored data and checks it
+requirements.txt        the Python packages
+protospine_1st_order/   the first-submission model, repackaged (regression tests)
+old_model/              figure code and data of the earlier model, for reference:
+  first_submission/     as at the first submission (also tag v1-submission)
+  Fig1/ ... SuppFig8/   as revised after review (also tag v2-review)
+```
 
-### Setup
+## Setup
 
 ```bash
 git clone https://github.com/BhallaLab/proto_spines.git
 cd proto_spines
-pip install -r requirements.txt     # Python 3.10; see the file for the exact versions
+pip install -r requirements.txt
+./make_all_figures.sh
 ```
 
-This is all that is needed to make the figures from the stored data (section 3).
-Running new simulations (section 2) also needs **MOOSE** (pymoose with rdesigneur; version
-used: 4.0.0.dev20240228, https://github.com/BhallaLab/moose-core).
+Python 3.10 or later, with numpy, scipy, pandas, matplotlib and pillow. That
+is all that is needed to make every figure and movie from the stored data
+(and ffmpeg for the movies). `make_all_figures.sh` makes all 13 figures
+(Figs 1–5, Supp Figs 1–8) into `figures/` in about 30 s and checks each:
+the numbers the script prints (medians, p values, counts, tables) against
+`<Fig>_output.txt` in its folder, and the image pixel by pixel against the
+committed PNG. `./make_all_figures.sh SuppFig` makes only those whose name
+contains "SuppFig". With package versions other than those in
+`requirements.txt` the numbers should still be the same, but small pixel
+differences in text and heatmaps are expected (tested with numpy 2.5,
+pandas 3.1, matplotlib 3.11 from a fresh clone). Regenerating the
+data of Figs 4 and 5 and Supp Figs 3, 4, 5 and 8 also needs MOOSE
+4.0.0.dev20261008 with jardesigner (https://github.com/BhallaLab/moose-core);
+later MOOSE versions do not run the Fig 5 model (see
+`protospine_Figs/Fig5/README.md`).
 
-### How to run a script
+## Making the figures
 
-* Run every script **from its own folder**: all paths are relative to it,
-  e.g. `cd Fig3/1_minute && python3 fig3.py`.
-* Plotting scripts show the figure in a matplotlib window and also save it as a PNG in the
-  same folder. Set `MPLBACKEND=Agg` to save without opening a window.
-* Each figure folder has a README that lists its scripts, the data they read, and the
-  pipeline (simulation, then analysis, then plot).
+Each figure folder has two steps:
 
-There are two kinds of computation:
+1. **Data.** `make_figN_data.py` (Figs 1–4), the Fig 5 screens, or the
+   supplementary scripts with `--runs` run the simulations and write
+   `data/`. These take from seconds (Fig 4) to hours on a server (Fig 5).
+2. **Plot.** `plot_figN.py` (Figs 1–4), `make_fig5.py` or `make_suppfigN.py`
+   reads `data/` and writes the PNG in the folder, in seconds.
 
-* **Energy-landscape / analytical calculations** (`prob_comp.py`, `compute_geom.py`,
-  `wave_sol.py`): plain Python + SciPy, no MOOSE. `prob_comp.py` uses all CPU cores and takes
-  1–2 h per run.
-* **Reaction–diffusion + membrane simulations** (`makeNewSpine.py`, run through MOOSE). Each
-  run is single-threaded and takes minutes to hours.
-  * `tag.py` holds the command-line arguments and global settings (run time, stimulus, whether
-    the signalling chemistry is on).
-  * `chemModel.py` builds the signalling chemistry from the kinetic model
-    `acc49_IR_v4_high_RT.g` (GENESIS kinetikit format), with molecular weights from
-    `prot_wt.xml`.
-  * `totalEnergy.py` and `dendShape.py` compute the membrane energy and optimise its shape.
-  * `writeXML.py` / `readXML.py` write and read the `*.xml` outputs.
+The `data/` folders in the repository hold what the plots read, so step 2
+works straight after cloning. Their numbers are rounded to 6 significant
+figures (`protospine_Figs/round_data.py`); figures made from them agree with
+those made from full-precision data (the images differ in under 0.1% of
+pixels). The full-precision data and the full output
+of the Fig 5 and supplementary screens are on Zenodo:
+[10.5281/zenodo.25625732](https://doi.org/10.5281/zenodo.25625732).
 
-  Each simulation folder has its own copy of these files, and the copies differ between
-  folders (run time, stimulus, reactions). Always run a simulation in the folder it belongs to.
+The scripts can be run from any directory. Panels that are schematics or
+microscopy images are left empty by the scripts and added when the figures
+are assembled.
 
-## 2. Generating new data
+| Figure | Content | Plot (stored data) | Regenerate the data | Details |
+|---|---|---|---|---|
+| Fig 1 | Energy landscapes of a membrane dome: shallow and sharp branches, phase diagrams, energy terms, shapes (C–J) | `python3 plot_fig1.py` | `make_fig1_data.py`: ~10 CPU-hours, ~30 min on 32 cores | [Fig1](protospine_Figs/Fig1/README.md) |
+| Fig 2 | Wave pinning vs energy minimisation: merging, wave speed, steady-state energies, where spines form (D–H; A, B stored) | `python3 plot_fig2.py` | `make_fig2_data.py`: ~1 CPU-hour, ~10 min on 16 cores | [Fig2](protospine_Figs/Fig2/README.md) |
+| Fig 3 | Spine formation, competition and merging (A–I) | `python3 plot_fig3.py` | `make_fig3_data.py`: ~30 CPU-hours, 20–25 min on 120 cores | [Fig3](protospine_Figs/Fig3/README.md) |
+| Fig 4 | Signalling model against experiments: glutamate, Ca, CaMKII (Camui-α), Rac1-GTP, active IRSp53 (B–F) | `python3 plot_fig4.py` | `make_fig4_data.py`: ~1 min; MOOSE | [Fig4](protospine_Figs/Fig4/README.md) |
+| Fig 5 | Proto-spines driven by synaptic input: pair outcomes (A), correlated vs uncorrelated input (B–I) | `python3 make_fig5.py` | two server screens, ~4 h + ~2 h on 128 cores; MOOSE | [Fig5](protospine_Figs/Fig5/README.md) |
+| Supp Fig 1 | Choice of mechanical parameters: simulated steady state vs landscape minimum over k_agg; landscapes at k_agg −40 and −60 | `python3 make_suppfig1.py` | `--runs`: ~10 min on 14 cores | [SuppFig1](protospine_Figs/SuppFig1/README.md) |
+| Supp Fig 2 | Free energy of merging domes: ΔG against size, two simulated mergers, the mergers of Fig 5 | `python3 make_suppfig2.py` | `--runs`, `--energies`: ~4 min; `--fig5`: from the full Fig 5 screen | [SuppFig2](protospine_Figs/SuppFig2/README.md) |
+| Supp Fig 3 | Signalling against glutamate release height: space–time maps, peak Ca and IRSp53 | `python3 make_suppfig3.py` | `--runs`: ~40 min on 14 cores; MOOSE | [SuppFig3](protospine_Figs/SuppFig3/README.md) |
+| Supp Fig 4 | Sensitivity of dome size to Tiam, Rac and IRSp53 | `python3 make_suppfig4.py` | server screen suppS4, ~4 h on 12 cores; MOOSE | [SuppFig4](protospine_Figs/SuppFig4/README.md) |
+| Supp Fig 5 | Fig 5A with 3–8 bursts: outcomes and spine 2 lifetime | `python3 make_suppfig5.py` | server screen suppS5, ~8 h on 104 cores; MOOSE | [SuppFig5](protospine_Figs/SuppFig5/README.md) |
+| Supp Fig 6 | Dome diameter and height, correlated vs uncorrelated input | `python3 make_suppfig6.py` | from the full Fig 5 screen (Zenodo) | [SuppFig6](protospine_Figs/SuppFig6/README.md) |
+| Supp Fig 7 | Size of membrane protrusions in published images | `python3 protrusion_figure.py --prevost … --mancinelli …` | — | [SuppFig7](protospine_Figs/SuppFig7/README.md) |
+| Supp Fig 8 | Fig 5 with bursts of 10 pulses at 40 Hz | `python3 make_suppfig8.py` | server screens suppS8 (~5 h on 116 cores) and suppS8A (~2 h on 128); MOOSE | [SuppFig8](protospine_Figs/SuppFig8/README.md) |
+| Movies 1–4 | Dome growth on the landscape; Fig 5A outcomes; a Fig 5 run | `python3 make_movie1.py` etc. | from stored data | [Movies](protospine_Figs/Movies/README.md) |
 
-Every folder that contains simulations has a **`run_paper_grid.sh`** that runs exactly the
-parameter grid used in the paper:
-
-```bash
-cd <figure folder>
-MAX_JOBS=16 ./run_paper_grid.sh      # MAX_JOBS runs in parallel
-```
-
-The default `MAX_JOBS` and any optional arguments (for example a stage such as `sim`) differ
-between folders; they are described at the top of each `run_paper_grid.sh`.
-
-The figure READMEs list which folders to run for each figure, in which order, and how long
-the runs take. Other run scripts in the folders (`run.sh`, `run_original.sh`) do not
-reproduce the paper's grid; use `run_paper_grid.sh`.
-
-Before re-running simulations:
-
-* `writeXML` **appends** to existing `*.xml` outputs. Delete the old output of a run before
-  re-running it.
-* Parameters are encoded in the output file names (`CytConc_0.0004_ns_2_...phi.csv`,
-  `NstimL_10.0_kcat_enz_tiam_50.0_..._trial_3membrane.xml`, …). The plotting scripts find their
-  input through these names, so keep the numeric formats exactly as in the run scripts
-  (e.g. `-100.0`, not `-100`).
-* Panels that need raw XML output (Fig 3 D–H, Fig 4 C–F, Supp Fig 3, Fig 5 D–F, Supp Fig 8 D–F)
-  read small cached results from `xml_cache/`. After regenerating the simulations, delete
-  `xml_cache/`; the next plot run rebuilds it from the new raw data.
-
-The four supplementary movies are made as described in [SUPP_ANIMATIONS.md](SUPP_ANIMATIONS.md).
-
-The full simulation output used for the paper (~470 GB) is not in this repository. It is on
-the lab server in `paper_version_after_review1/physics/` and
-`paper_version_after_review1/chemistry/`; the folder names are listed in section 3.
-
-## 3. Generating the figures of the paper
-
-From the processed data stored in this repository (about 1 minute; no MOOSE or raw data
-needed):
-
-```bash
-./make_all_figures.sh               # all figures -> figures/*.png, logs in figures/<name>.log
-./make_all_figures.sh Fig3          # only entries whose name contains "Fig3"
-```
-
-Compare the results with the reference images in [`expected_figures/`](expected_figures),
-pixel for pixel. To look at one figure interactively, run its script from its folder (table
-below) without `MPLBACKEND=Agg`.
-
-> Panels that are schematics or microscopy images (e.g. Fig 1 A–B, Fig 2 C) are left
-> empty by the scripts; they were added when the figures were assembled.
-
-| Figure | Folder | Command | Details |
-|---|---|---|---|
-| **Fig 1** | `Fig1/` | `python3 plot_essentials.py` | [Fig1/README.md](Fig1/README.md) |
-| **Fig 2** | `Fig2/fig2_data/` | `python3 fig2.py` | [Fig2/README.md](Fig2/README.md) |
-| **Fig 3** | `Fig3/1_minute/` | `python3 fig3.py` | [Fig3/README.md](Fig3/README.md) |
-| **Fig 4** | `Fig4/Ca_chem_quantification/` | `python3 heatmap_sim.py` | [Fig4/README.md](Fig4/README.md) |
-| **Fig 5** | `Fig5/poisson_correlations_simult_100/` | `python3 all_plot.py` | [Fig5/README.md](Fig5/README.md) |
-| Fig 6 | — | schematic, no code | |
-| Supp Fig 1 (mechanical parameters) | `SuppFig1_params/` | `python3 supp_fig1.py` | [SuppFig1_params/README.md](SuppFig1_params/README.md) |
-| Supp Fig 2 (spine-merging energy) | `Fig3/supp_merge_energy/` | `python3 compare_energy.py` | [Fig3/README.md](Fig3/README.md) |
-| Supp Fig 3 (periodic vs burst signalling) | `SuppFig3_signaling/` | `python3 heatmap_time_trace_heatmap.py` | [SuppFig3_signaling/README.md](SuppFig3_signaling/README.md) |
-| Supp Fig 4 (parameter sensitivity) | `SuppFig4_param_sensitivity/` | `python3 scan_heatmap.py` | [SuppFig4_param_sensitivity/README.md](SuppFig4_param_sensitivity/README.md) |
-| Supp Fig 5 (number of bursts 3–8) | `Fig5/chemistry_min_spacing_L50_100Hz/` | `python3 Supp_fig.py` | [Fig5/README.md](Fig5/README.md) |
-| Supp Fig 6 (proto-spine diameter and height, C vs NC) | `Fig5/poisson_correlations_simult_100/` | `python3 dia_violin.py` | [Fig5/README.md](Fig5/README.md) |
-| Supp Fig 7 (protrusions in experiments) | `SuppFig7_exp_protrusions/` | see its README | [SuppFig7_exp_protrusions/README.md](SuppFig7_exp_protrusions/README.md) |
-| Supp Fig 8 (Fig 5 with 40 Hz bursts) | `SuppFig8_40Hz/poisson_correlations_simult/` | `python3 all_plot.py` | [SuppFig8_40Hz/README.md](SuppFig8_40Hz/README.md) |
-
-`make_all_figures.sh` also makes three additional plots (`figures/extra_*.png`) from
-`Fig2/fig2_data/energy_compare.py`, `Fig2/fig2_data/spine_shapes.py` and
-`Fig5/poisson_correlations_simult_100/plot_panelB.py`.
-
-To make the figures from newly generated data, first run the simulations and analyses
-(section 2), delete the `xml_cache/` folders, then run `./make_all_figures.sh`.
-
-### Repository layout
-
-Folder names mirror the folders of the raw data on the lab server (in brackets).
-
-```
-make_all_figures.sh        make all figures from the stored data
-expected_figures/          reference output of make_all_figures.sh
-requirements.txt
-Fig1/                      energy landscapes, Fig 1           (physics/Fig1)
-SuppFig1_params/           Supp Fig 1                         (physics/supp_fig_param)
-Fig2/                      wave pinning vs energy minimum     (physics/Fig2)
-Fig3/                      IRSp53 spine competition/merging   (physics/Fig3)
-Fig4/                      signalling model vs experiments    (chemistry/chem_exp_sim)
-Fig5/                      Poisson / burst input, chemistry   (chemistry/fig6)
-SuppFig3_signaling/        periodic vs burst signalling       (chemistry/singleVsBurst_small_dt_high_thresholf)
-SuppFig4_param_sensitivity/                                   (chemistry/param_scan_2)
-SuppFig7_exp_protrusions/                                     (exp_protrusions)
-SuppFig8_40Hz/             Fig 5 with 40 Hz bursts            (chemistry/fig6/poisson_correlations_simult, ...)
-```
+Each figure README says what every panel shows, how to build it, how to
+regenerate its data (commands and measured run times), what each file holds,
+and how the figure differs from the first submission.

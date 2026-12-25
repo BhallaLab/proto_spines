@@ -1,0 +1,5 @@
+U2OS cell  IRSp53-GFP, t = 24 s
+   height 385 nm   width (FWHM) 1.45 µm   base 2.28 µm   (81 nm/px)
+Neuron     SEM, dendrite (Fig. S1A, panel 1)
+   height 89 nm   width (FWHM) 0.43 µm   base 0.83 µm   (21 nm/px)
+saved <repo>/figures/SuppFig7.png

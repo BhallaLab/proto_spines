@@ -1,0 +1,15 @@
+stitched 3383 continuation records into their domes (36687 domes)
+median C / NC:
+  kcat 20 dia: 0.252 / 0.154
+  kcat 50 dia: 0.294 / 0.272
+  kcat 200 dia: 0.307 / 0.294
+  diameter (µm), 20: C vs NC p 3.63e-101, n 869 / 504
+  diameter (µm), 50: C vs NC p 1.82e-168, n 1044 / 1289
+  diameter (µm), 200: C vs NC p 2.38e-167, n 1442 / 2034
+  kcat 20 height: 60.3 / 4
+  kcat 50 height: 174 / 85.7
+  kcat 200 height: 205 / 155
+  height (nm), 20: C vs NC p 6.63e-102, n 869 / 504
+  height (nm), 50: C vs NC p 5.11e-172, n 1044 / 1289
+  height (nm), 200: C vs NC p 6.10e-172, n 1442 / 2034
+<repo>/figures/SuppFig6.png

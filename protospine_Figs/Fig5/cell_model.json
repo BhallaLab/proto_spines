@@ -1,0 +1,46 @@
+{
+    "filetype": "jardesigner",
+    "version": "1.0",
+    "fileinfo": {
+        "creator": "protospine_Figs/Fig5",
+        "modelNotes": "Fig 5: electrical and chemical model of a 50 um dendrite, onto which fig5_model.py adds the proto-spine membrane binding of protospine_2nd_order. Ball-and-stick cell: passive 10 um soma; 50 um x 1 um dendrite with glu and NMDA receptors and Ca_conc in every compartment; the kinetic model IRSp53_activation.g on the dendrite, each voxel's Ca following its compartment's Ca_conc. fig5_model.py sets the number of compartments (dendNumSeg) and the chemical voxel size (diffusionLength), the initial levels and the glutamate input."
+    },
+    "turnOffElec": false,
+    "useGssa": false,
+    "combineSegments": false,
+    "stealCellFromLibrary": true,
+    "diffusionLength": 2e-7,
+    "diffDt": 1e-3,
+    "chemDt": 1e-3,
+    "cellProto": {
+        "type": "ballAndStick",
+        "somaDia": 1e-5,
+        "somaLen": 1e-5,
+        "dendDia": 1e-6,
+        "dendLen": 5e-5,
+        "dendNumSeg": 250
+    },
+    "passiveDistrib": [
+        {"path": "soma", "CM": "0.01", "Em": "-0.06"}
+    ],
+    "chemProto": [
+        {"type": "kkit", "source": "IRSp53_activation.g", "name": "cm"}
+    ],
+    "chemDistrib": [
+        {"proto": "kinetics", "path": "dend#", "type": "dend", "diffusionLength": 2e-7}
+    ],
+    "chanProto": [
+        {"type": "builtin", "source": "make_NMDA()", "name": "NMDA"},
+        {"type": "builtin", "source": "make_Ca_conc()", "name": "Ca_conc"},
+        {"type": "builtin", "source": "make_glu()", "name": "glu"}
+    ],
+    "chanDistrib": [
+        {"proto": "NMDA", "path": "dend#", "Gbar": "9"},
+        {"proto": "Ca_conc", "path": "dend#", "tau": 0.08},
+        {"proto": "glu", "path": "dend#", "Gbar": "3"}
+    ],
+    "adaptors": [
+        {"source": "Ca_conc", "sourceField": "Ca", "dest": "kinetics/CaM_gr/Ca",
+         "destField": "conc", "baseline": 8e-5, "slope": 1.0}
+    ]
+}
