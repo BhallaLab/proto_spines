@@ -1,5 +1,7 @@
 # Supplementary Figure 5: Fig 5 A with 3 to 8 bursts
 
+This figure explores what happens to spine competition when the second spine
+on a dendrite is given different numbers of burst inputs. It uses
 Fig 5's model and pair protocol (`../Fig5`). Screen suppS5
 (`../Fig5/make_pairA_screen.py`) for 3–7 bursts; the 8-burst panels are Fig 5
 A's own runs (`../Fig5/data/pairA4`).
@@ -60,9 +62,9 @@ python3 make_suppfig5.py --runs ../Fig5/runs/suppS5   # -> data/suppS5
 | `data/suppS5/params.csv` | One row per run: tag, spacing, number of bursts, burst rate, and the other screen settings |
 | `data/suppS5/pair_lifetimes.csv` | One row per run: spine 2's birth, the end of the run, and when and how each spine ended |
 
-## Differences from the first submission
+## Differences from the first version
 
-The first submission's Supp Fig 5 showed outcome maps only, for 3–8 bursts,
+The first version's Supp Fig 5 showed outcome maps only, for 3–8 bursts,
 on a coarser grid (spacing 0.25–8 µm, interval 0.2–2 s), with the earlier
 model: spine 2 survived only with 6 or more bursts at short intervals. Here
-the protocol is Fig 5 A's, and B adds spine 2's lifetime.
+the protocol is Fig 5 A's, and panel B adds spine 2's lifetime.

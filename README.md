@@ -1,14 +1,17 @@
-# proto_spines: figure code
+# Mechano-chemical simulations of proto_spines: code for figures.
+
+An early version of this study is on [bioRxiv](https://doi.org/10.64898/2026.01.09.697842)
 
 Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code
 assist. This program is made freely available under the terms of the GNU GPL
 3.0 or later (SPDX-License-Identifier: GPL-3.0-or-later), see the
 [LICENSE](LICENSE) file for the full notice.
 
-Code and data for the figures and supplementary movies of the proto-spine
+This repoisitory provides code and data for the figures and supplementary 
+movies of the proto-spine
 paper. The figures use the second-order proto-spine model in
 `protospine_2nd_order/`; its `README.md` describes the model and how it
-differs from the model of the first submission.
+differs from the model of the previous version.
 
 ```
 protospine_2nd_order/   the model: membrane energy, nucleation, dendrite simulation (+ tests)
@@ -64,8 +67,9 @@ Each figure folder has two steps:
 
 The `data/` folders in the repository hold what the plots read, so step 2
 works straight after cloning. Their numbers are rounded to 6 significant
-figures (`protospine_Figs/round_data.py`); the figures made from them are the
-same as from full-precision data. The full-precision data and the full output
+figures (`protospine_Figs/round_data.py`); figures made from them agree with
+those made from full-precision data (the images differ in under 0.1% of
+pixels). The full-precision data and the full output
 of the Fig 5 and supplementary screens are on Zenodo.
 
 The scripts can be run from any directory. Panels that are schematics or

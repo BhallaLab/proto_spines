@@ -6,8 +6,9 @@
 
 The data stored in this repository (FigN/data/) were rounded with this script
 to keep the repository small; the full-precision output is on Zenodo (see
-README.md). Six significant figures are far finer than anything plotted: the
-figures made from rounded and from full-precision data are identical.
+README.md). Six significant figures are far finer than anything plotted:
+figures made from rounded and from full-precision data differ in under 0.1%
+of pixels.
 
 CSV files are rewritten with float_format %.6g; .npz arrays are stored as
 float32 (compressed). Other files are left as they are.

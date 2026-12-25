@@ -70,18 +70,18 @@ coarse landscape, into `data_quick/`), `--force`.
 The stored numbers are rounded to 6 significant figures (kymographs float32);
 full precision is on Zenodo.
 
-## Differences from the first submission
+## Differences from the first version
 
-* **Seeds.** The first submission seeded each spine as a flat patch of one
+* **Seeds.** The first version seeded each spine as a flat patch of one
   dimer, which grew because its model had no nucleation barrier. Here a seed
-  is a critical nucleus of the second-order model.
+  is the critical nucleus of the second-order model.
 * **Energies** (B) are the closed-system free energy G(N) of `../landscape.py`
   (see `../Fig1/README.md`), in kT.
 * **Merging.** The driver keeps the bound dimers of both domes when they merge.
 * **Simulations** use the second-order driver instead of the MOOSE
   `makeNewSpine.py`. Panel A is read at the end of a 187 s run (the first
-  submission read its runs at about 122 s).
-* **Panel G.** The first submission showed a second spine lost before it
-  formed a dome; with these parameters no setting tried gives that, so G
+  version read its runs at about 122 s).
+* **Panel G.** The first version showed a second spine lost before it
+  formed a dome; with the updated model the behaviour differs so here G
   shows a first spine competed out by a later one.
 * **Parameters.** k̂ 80 and k_agg −60 instead of 120 and −100.

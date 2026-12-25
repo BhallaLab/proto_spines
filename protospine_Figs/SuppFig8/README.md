@@ -1,5 +1,10 @@
 # Supplementary Figure 8: Fig 5 with 40 Hz bursts
 
+In the previous version we used (40Hz x 10 pulse) bursts for our Figure 5.
+To make the comparison with commonly used LTP protocols more explicit, we
+have redone Figure 5 with (100Hz x 4 pulse) bursts. This supplementary figure
+provides the original 40 Hz burst pattern, which also serves to show that the 
+outcome is mostly independent of the details of the burst stimulus. We reuse
 Fig 5's model (`../Fig5`), with every burst 10 pulses at 40 Hz (25 ms apart)
 instead of 4 pulses at 100 Hz. Screens suppS8A (`../Fig5/make_pairA_screen.py`)
 and suppS8 (`../Fig5/make_screen.py`). The figure is drawn by
@@ -18,9 +23,9 @@ and suppS8 (`../Fig5/make_screen.py`). The figure is drawn by
 Panels B–I: Tiam kcat 20, 50 and 200 /s; correlated zone or Poisson input;
 20 seeds each; 900 s per run; statistics and dome selection as Fig 5. The
 burst rate is Fig 5's (0.05 bursts/s per µm), so each synapse gets 2.5 times
-Fig 5's pulses, as in the first submission's S8.
+Fig 5's pulses, as in the first version's S8.
 
-## Text for the legend
+## Figure details.
 
 **A.** With about the same number of pulses as Fig 5 A (30 vs 32), as 3 bursts of
 10 at 40 Hz, both spines survive in 135 of 182 runs (Fig 5 A: 82), spine 2
@@ -69,9 +74,9 @@ on Zenodo).
 | `data/suppS8/` | As `../Fig5/data/prod1`: per-run summary, per-dome tables (`domes.csv.gz`, `dome_area.csv.gz`), trajectories of the three kymograph runs, pulses of the panel C and kymograph runs |
 | `data/suppS8A/` | As `../Fig5/data/pairA4`: `params.csv` and `pair_lifetimes.csv` |
 
-## Differences from the first submission
+## Differences from the first version
 
-The first submission's Supp Fig 8 ran the earlier model at 40 Hz, with the
+The first version's Supp Fig 8 ran the earlier model at 40 Hz, with the
 same design: panel A with 3 bursts of 10 pulses, and B–I at the main
 figure's burst rate. Here B–I repeat the full Fig 5 production screen
 (prod1) at 40 Hz.

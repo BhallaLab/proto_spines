@@ -10,7 +10,7 @@ Second-order model (`protospine_2nd_order`), 20 µm closed dendrite, k̂ 80 kT,
 | A | Error between the simulated steady state and the landscape minimum, against k_agg (−20 … −80). For each k_agg and each concentration (0.2, 0.3, 0.4, 0.5, 0.7 µM, as Fig 2 F), a single-dome simulation started from a preformed dome holding half of all the IRSp53 is read at 299 s and compared with the minimum E_min of the sharp branch of the landscape: error = 100/n Σ\|E_sim − E_min\|/\|E_min\| over the n concentrations where both exist |
 | B, C | Free energy G against the number of bound dimers φ_tot on the sharp branch at 0.2 µM, for k_agg −40 (Figs 1–3; B) and −60 (Fig 5; C). Inset: the shallow branch |
 
-## Text for the legend
+## Details from the figure legend
 
 **A.** The simulations settle at the landscape minimum for every k_agg: the
 error is under 0.6% throughout, smallest at k_agg −40 (0.03%) and growing
@@ -52,9 +52,9 @@ significant figures with `../round_data.py`.
 | `data/simpre_kagg<k>_khat80.0_conc<c>.csv` | The preformed-dome simulations: shape and energy at every shape update |
 | `panelA_errors.csv` | A as a table: E_sim, E_min, N at each, and the error, per k_agg and concentration |
 
-## Differences from the first submission
+## Differences from the first version
 
-The first submission's panel A compared the wave-pinning solution (W_s = 0)
+The first version's panel A compared the wave-pinning solution (W_s = 0)
 with the landscape minimum, at k_agg −70 … −110 (k̂ 120, μ0 −4.5 kcal/mol):
 the error was 1% at −100 and −110 and 21–50% at −80 and −70, which picked
 k_agg −100. In the second-order model W_s = 0 exactly where dG/dN = 0 (Fig 2

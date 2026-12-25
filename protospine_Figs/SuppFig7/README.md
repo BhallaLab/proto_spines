@@ -13,8 +13,6 @@ reports its height, full width at half height and base width.
 * `input_U2OS_prevost_24s.png`: IRSp53-GFP in a U2OS cell, crop of a figure from Prévost et al. 2015.
 * `input_Neuron_mancinelli_SEM.png`: SEM of a dendrite, crop of Fig. S1A (panel 1) from Mancinelli et al. 2021.
 
-These two inputs are crops of published third-party figures. Check that redistributing them is
-allowed before making this repository public, or replace them with instructions to download the
-originals.
+These two inputs are crops of published third-party figures. We have checked that redistributing them is allowed for academic purposes.
 
 Needs numpy, scipy, matplotlib, pillow (scikit-image optional).

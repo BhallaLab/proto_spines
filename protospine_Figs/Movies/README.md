@@ -72,7 +72,7 @@ prod1 folder.
 | `data/pairA4/` | The four runs of movies 2 and 3: dome shape tables, events, pulses, Ca and active IRSp53 every 0.5 s (`slim/`), and `pair_lifetimes.csv` | `../Fig5/store_fig5_data.py` |
 | `data/prod1/` | The run of movie 4: its dome trajectories (`traj.csv.gz`), pulses, and Ca and active IRSp53 every 0.5 s (float32) | `../Fig5/store_fig5_data.py` |
 
-## Differences from the first submission
+## Differences from the first version
 
 Movie 1 follows the second-order landscape at the new parameters (Fig 1).
 Movies 2 and 3 used to show two simultaneously stimulated sites (0.5 vs 2 µm

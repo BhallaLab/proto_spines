@@ -1,6 +1,8 @@
 # Supplementary Figure 6: proto-spine diameter and height, correlated vs non-correlated input
 
-From the Fig 5 production screen prod1 (`../Fig5`); no new simulations.
+This figure just breaks up the contributions of dome diameter and height, to
+the **area** term displayed in Figure 5. It uses the data 
+from the Fig 5 production screen prod1 (`../Fig5`); no new simulations.
 MOOSE is not needed to build the figure.
 
 ## What it shows
@@ -57,9 +59,9 @@ repository). Regenerating prod1 itself is described in `../Fig5/README.md`.
 | `make_suppfig6.py` | Builds the per-dome size table from prod1's trajectories and draws the figure (statistics and violins from `../Fig5/make_fig5.py`) |
 | `data/dome_size.csv.gz` | One row per dome record in prod1 (all runs, before selection): run_id, uid, largest diameter `dia` (µm), largest height `height` (nm). Sizes are taken from trajectory samples every 1 s |
 
-## Differences from the first submission
+## Differences from the first version
 
-The first submission's Supp Fig 6
+The first version's Supp Fig 6
 (`old_model/Fig5/poisson_correlations_simult_100/dia_violin.py`) made the same
 comparison, at the same kcat values (20, 50, 200 /s), from the earlier
 model's Fig 5 runs. Here it uses the second-order model's prod1 screen, with

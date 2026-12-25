@@ -69,11 +69,9 @@ Membrane energy as Figs 1–3: k̂ 80 kT, k_agg −60, μ0 −6.0 kcal/mol
    is dissolved: the core goes back to active IRSp53, the rim to inactive
    IRSp53 + Rac-GDP.
 
-**The kinetic model** `IRSp53_activation.g` is Fig 4's (see
-`../Fig4/README.md`): the first submission's `acc49_IR_v4_high_RT.g` with its
-run-time settings written in, faster CaMKII inactivation (PP1
-dephosphorylation and CaM off-rates ×5; active CaMKII decays with τ ~15 s),
-and active and inactive IRSp53 named `IRSp53_active` / `IRSp53_inactive`.
+**The kinetic model** `IRSp53_activation.g` is from Fig 4 (see
+`../Fig4/README.md`). This supersedes the first version's  kinetic model
+`acc49_IR_v4_high_RT.g`.
 
 **Numerics.** 0.2 µm voxels and 1 ms steps: 1 ms against 0.1 ms differs by
 < 0.1%, 0.2 µm against 0.1 µm by 1.8% in dome size. Panel A runs at 0.1 µm,
@@ -137,9 +135,9 @@ runs/test` (about 6 min; see `runs/test/*.log`).
 
 The full output of both screens (about 400 MB) is on Zenodo.
 
-## Differences from the first submission
+## Differences from the first version
 
-* The first submission ran Fig 5 with the first-order spine driver
+* The first version ran Fig 5 with the first-order spine driver
   (`makeNewSpine.py`), in which domes did not age. Here the second-order
   driver nucleates domes stochastically along the whole dendrite, and domes
   age and are lost, so dome lifetime and density are read from long (900 s)
@@ -149,5 +147,6 @@ The full output of both screens (about 400 MB) is on Zenodo.
   correlated and uncorrelated bursts cut to equal numbers.
 * Panel A: a preformed spine without input and an input-driven second
   spine, over spacing × inter-burst interval.
-* Kinetic model: faster CaMKII inactivation (see `../Fig4/README.md`); Tiam
-  kcat 20–200 /s.
+* Kinetic model: Updated kinetic model tuned to dendritic rather than spine
+  conditions, most notably faster CaMKII inactivation 
+  (see `../Fig4/README.md`); Tiam kcat 20–200 /s.

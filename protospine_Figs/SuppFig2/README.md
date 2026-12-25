@@ -24,7 +24,7 @@ B, C: the energy of each dome (its own terms) up to the merger (dotted
 line), and the total G, from runs with shape updates every 0.01 s in a
 window around the merger (0.2 s elsewhere). Inset: G over the first 400 s.
 
-## Text for the legend
+## Panel information from the figure legend
 
 **B.** 410 + 403 dimers (θ 0.50, 0.49) merge into one dome of 821 dimers
 (θ 1.01). G drops 133 kT; the fixed-N ΔG is −118 kT (the rest is binding in
@@ -91,9 +91,9 @@ python3 make_suppfig2.py --fig5 ../Fig5/runs/prod1    # D's merger table, from t
 | `data/E_best.csv` | Lowest dome energy (kT, without the bulk term) against N: k_agg, θ limit, N, both branches and their minimum |
 | `data/fig5_mergers_kcat50.csv` | D: one row per merger (run_id, time, position, N of the absorbed dome, N of the neighbour that took it, whether that was a newborn nucleus, merged content M) |
 
-## Differences from the first submission
+## Differences from the first version
 
-The first submission's Supp Fig 2 used a different energy model (k_agg −100,
+The first version's Supp Fig 2 used a different energy model (k_agg −100,
 k̂ 120 kT, μ0 −4.5 kcal/mol) and one merger of two converged spines (0.8 µM,
 0.66 µm, 0.2 s apart), where the merge lowered the energy by 1.2%. Here the
 sign depends on dome size (A): small domes, and every merger in the Fig 5

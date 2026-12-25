@@ -56,7 +56,7 @@ files; without it an interrupted run restarts where it stopped).
 | `../landscape.py` | The energy landscape of one dome in a closed segment |
 | `data/` | The stored landscapes (numbers rounded to 6 significant figures; full precision on Zenodo) |
 
-## Differences from the first submission
+## Differences from the first version
 
 * **Energy.** The second-order model counts the energy per dimer and drops a
   double-counted N kT ln φ term; RT = kT at 300 K. See
@@ -64,7 +64,7 @@ files; without it an interrupted run restarts where it stopped).
 * **Closed-system free energy.** The bulk is an ideal solution:
   G(N) = E_dome(N; c0) + kT [n_b ln(n_b/n_tot) + N], with n_b = n_tot − N, so
   dG/dN = 0 is the binding steady state of the dendrite model. The first
-  submission evaluated the partition term at the current bulk c(N), which adds
+  version evaluated the partition term at the current bulk c(N), which adds
   a spurious N kT/(n_tot − N) to dG/dN (kept in the `*_cN` columns).
 * **Shapes.** Deterministic multi-start L-BFGS-B in (ln φ, θ, r_p), continued
   along N, instead of 50–100 random trust-constr starts. Energies are the
@@ -72,10 +72,10 @@ files; without it an interrupted run restarts where it stopped).
 * **Branch minima** are refined in N instead of taken from a 25-point grid. A
   branch exists at N only if it has an interior minimum in φ; a sharp-branch
   minimum within the last grid interval before n_tot counts as a minimum.
-* **Parameters.** The first submission used k̂ 120, k_agg −100 and 0.11/0.53 µM.
+* **Parameters.** The first version used k̂ 120, k_agg −100 and 0.11/0.53 µM.
   With the second-order energy that point has no shallow minimum at any
   concentration (the removed N kT ln φ favoured low φ), so the grid was
   extended to weaker aggregation and softer mismatch, and the concentrations
   raised to 0.2 and 0.8 µM.
-* White (neither minimum) is drawn separately; the first submission drew it
+* White (neither minimum) is drawn separately; the first version drew it
   as grey.

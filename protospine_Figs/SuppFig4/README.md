@@ -1,6 +1,7 @@
-# Supplementary Figure 4: sensitivity of proto-spine size to the signalling pathway
+# Supplementary Figure 4: sensitivity of proto-spine size to key signalling pathway parameters
 
-Fig 5's model (`../Fig5`): MOOSE chemistry and electrical cell with the
+This panel uses fig 5's model (`../Fig5`): MOOSE chemistry and electrical cell 
+with the
 second-order membrane model. Screen suppS4 (`../Fig5/make_pairA_screen.py`).
 
 ## What it shows
@@ -17,7 +18,7 @@ Each cell is one run: the largest value the dome reaches.
 Fig 5 uses Tiam 2, Rac 2 and IRSp53 2 µM: the centre cell of B (diameter
 0.28 µm, height 0.11 µm, area 0.10 µm²).
 
-## Text for the legend
+## Key points from the figure
 
 Size rises with each of Tiam, Rac and IRSp53. At low levels the nucleus does
 not grow: its height stays at 0 and the diameter shown (0.07–0.10 µm) is the
@@ -52,8 +53,8 @@ python3 make_suppfig4.py --runs ../Fig5/runs/suppS4    # -> data/peaks.csv
 The shape tables do not hold the dome's cap radius; it is recovered from the
 height: h = (r_p + r_m)(1 − cos θ), and r_base = r_m sin θ.
 
-## Differences from the first submission
+## Differences from the first version
 
-The first submission's Supp Fig 4 used the earlier model and showed larger
+The first version's Supp Fig 4 used the earlier model and showed larger
 domes (diameter up to 1.28 µm). The layout is the same: IRSp53 1, 2, 4 µM
 across, diameter, height and area down, Rac × Tiam in each heatmap.

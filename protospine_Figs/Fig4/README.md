@@ -31,7 +31,7 @@ figure), `--data DIR`.
 | `make_fig4_data.py` | Builds the model, adds the stimulus, runs it; one CSV of time courses per run |
 | `plot_fig4.py` | Draws the figure |
 | `plot_translocation.py` | Fits the translocation rate K_T of panel D |
-| `exp/` | Experimental curves digitised from the cited papers (from the first submission) |
+| `exp/` | Experimental curves digitised from the cited papers (from the first version) |
 | `data/` | The stored runs (numbers rounded to 6 significant figures) |
 
 ## The model
@@ -41,17 +41,31 @@ figure), `--data DIR`.
 | `cell_model_1vox.json` | Fig 4. Ball-and-stick cell: passive 10 µm soma; 10 × 1 µm dendrite as one compartment with glu and NMDA receptors and a Ca_conc pool, and the kinetic model as one chemical voxel. An adaptor makes the chemical Ca follow Ca_conc. |
 | `cell_model.json` | The spatial version: the dendrite in 50 compartments and voxels of 0.2 µm. For Fig 5. |
 | `IRSp53_activation.g` | The kinetic model (also in `../Fig5`). |
-| `acc49_IR_v4_high_RT.g` | The first submission's kinetic model, from which `IRSp53_activation.g` was made; kept for reference. |
+| `acc49_IR_v4_high_RT.g` | The first version's kinetic model, from which `IRSp53_activation.g` was made; kept for reference. |
 | `prot_wt.xml` | Molecular weights, from which the diffusion constants were computed; kept for reference. |
 
-`IRSp53_activation.g` is `acc49_IR_v4_high_RT.g` with what the paper runs set
-at run time written in, and the faster CaMKII of Fig 5: groups (CaMKII_gr with
-PP1_active, CaM_gr with Ca, IRSp53_gr); cytosol renamed IRSp53_active and
-IRSp53_dimer IRSp53_inactive; Rac_Rev_Reac (Kf 0.5) and Tiam_Rev_Reac (Kf 1.0)
-one-way; the Metab reactions off; the five PP1 dephosphorylations of CaMKII at
-kcat x5 (Km kept) and both CaM off-rates of CaMKII x5 (active CaMKII decays with
-tau ~15 s, against ~96 s before); the diffusion constants (the rule is in the
-file's header). `make_fig4_data.py` adds the initial active and inactive
+The current model is `IRSp53_activation.g`. This is equivalent to 
+`acc49_IR_v4_high_RT.g` with some parameter changes more applicable to dendrite
+shafts rather than spine head, as follows. Additionally the reactions are now
+organized into groups representing the key signaling pathways.
+Groups are: CaMKII_gr with PP1_active, CaM_gr with Ca, IRSp53_gr.
+
+The cytosolic active form of IRSp53 is renamed from cytosol to IRSp53_active 
+and IRSp53_dimer is renamed to IRSp53_inactive; 
+
+Two GTP-hydrolyzing steps Rac_Rev_Reac (Kf 0.5) and Tiam_Rev_Reac (Kf 1.0)
+have been made one-way; the Metab reactions are off; 
+
+Since we've shifted to dendritic shaft levels, we now have both PP2A and PP1
+to act on CaMKII phospho-forms. To represent this,
+the five PP1 dephosphorylations of CaMKII have had their kcat raised by 5x,
+and the Km kept as is. Both CaM off-rates of CaMKII have been raised 5x 
+so that now active CaMKII decays with tau ~15 s, against ~96 s before; 
+
+The model now incorporates the diffusion constants (the rule is in the
+file's header). 
+
+`make_fig4_data.py` adds the initial active and inactive
 IRSp53 and the glutamate input. Glutamate is released 0.5 µm
 above the middle of the dendrite and reaches it with the analytical 3-D
 diffusion profile of the paper (Eq. S36). In the single-voxel model the
@@ -120,19 +134,22 @@ is Camui·(1 − f).
 * K_T = 0.056/s was fitted to the experiment (`plot_translocation.py`). The
   effective time constant of translocation is then about 70 s.
 * K_R = 0: the fit does not change for any K_R below about 3e-3/s, i.e. no
-  return from the PSD within the 100 s of the data.
+  return from the PSD within the 100versions of the data.
 * Without translocation the Camui sum rises to a plateau during the train
   (RMSD 0.45, p 0.56; the grey dashed line).
 * At dendritic Ca the fit needs a 14 times faster K_T and is poorer (RMSD
   0.15, signal peak at 22 s instead of 10 s).
 
-## Differences from the first submission
+## Differences from the first version
 
-* The paper runs used the first-order spine driver (`makeNewSpine.py`,
-  rdesigneur) on a 10 µm dendrite in 0.1 µm compartments, with glutamate
-  falling on all of them. The 'install' chemDistrib it relied on is no longer
-  in MOOSE. Here the model is a single voxel under the release site; the
-  settings that touched the chemistry are kept.
+* The previous version runs used the first-order spine driver 
+  (`makeNewSpine.py`, which relies on the rdesigneur utility)
+  on a 10 µm dendrite in 0.1 µm compartments, with glutamate
+  falling on all of them. The rdesigneur utility in MOOSE has now been 
+  superseded, and here we use the current jardesigner utility in which the
+  cell model is specified in a declarative manner using a .JSON file.
+* Here the model is a single voxel under the release site; the
+  settings that touched the chemistry are kept from the earlier version
 * Panel D: the paper compared CaMKII_thr286 at dendritic Ca (RMSD 0.17,
   p 3.4e-4). In the single voxel, thr286 is a minor form that peaks at 4 s and
   stays low, and total active CaMKII rises throughout the train, so neither
