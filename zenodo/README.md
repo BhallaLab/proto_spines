@@ -1,12 +1,14 @@
-# Mechano-chemical simulations of proto_spines: code and simulaiton data
+# Mechano-chemical simulations of proto_spines: code and simulation data
 
 An early version of this study is on [bioRxiv](https://doi.org/10.64898/2026.01.09.697842)
 
 Code and full simulation output for the figures and supplementary figures
 of the proto-spine paper (Vinu Varghese and Upinder S. Bhalla, NCBS-TIFR).
 
-The code is also at https://github.com/BhallaLab/proto_spines (branch
-`submission`). The repository already holds everything needed to make
+This record: [10.5281/zenodo.25625732](https://doi.org/10.5281/zenodo.25625732).
+
+The code is also at https://github.com/BhallaLab/proto_spines (tag
+`v3-revision`). The repository already holds everything needed to make
 every figure: the data each plot reads, rounded to 6 significant figures.
 This record adds what the repository leaves out: the full-precision data of
 Figs 1–4, and the full output of the Fig 5 and supplementary screens, from
@@ -16,7 +18,7 @@ which the stored data were made.
 
 | File | Contents | Used to regenerate |
 |---|---|---|
-| `proto_spines-<tag>.zip` | The code at the tagged release (as the GitHub repository) | — |
+| `proto_spines-v3-revision.zip` | The code at the tagged release (as the GitHub repository) | — |
 | `figs1-4_full_precision.tar.gz` | `protospine_Figs/Fig1..Fig4/data/` at full precision: the same files as the repository, not rounded | Figs 1–4 |
 | `fig5_prod1.tar.gz` | `protospine_Figs/Fig5/runs/prod1/`: the Fig 5 production screen, 120 runs of 900 s (Tiam kcat 20, 50, 200 /s; correlated zone or Poisson input; 20 seeds). Per-run summary, per-dome table, dome trajectories every 1 s, logs, events, glutamate pulses, free active IRSp53 along the dendrite every 1 s (`slim/`), and the full fields of the 6 kymograph runs | Fig 5 B–I, Supp Fig 2 D, Supp Fig 6, Movie 4 |
 | `fig5_pairA4.tar.gz` | `protospine_Figs/Fig5/runs/pairA4/`: the Fig 5 A pair screen, 182 runs of 150 s (14 spine spacings × 13 inter-burst intervals). Dome shape tables, events, pulses, logs, fields every 0.5 s (`slim/`) | Fig 5 A, Supp Fig 5 (8 bursts), Movies 2, 3 |
@@ -30,7 +32,7 @@ them in a clone of the repository (or in the unpacked code zip):
 ```bash
 git clone https://github.com/BhallaLab/proto_spines.git
 cd proto_spines
-git checkout <tag>
+git checkout v3-revision
 tar xzf /path/to/fig5_prod1.tar.gz        # etc.
 ```
 

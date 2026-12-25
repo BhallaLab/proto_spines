@@ -70,7 +70,8 @@ works straight after cloning. Their numbers are rounded to 6 significant
 figures (`protospine_Figs/round_data.py`); figures made from them agree with
 those made from full-precision data (the images differ in under 0.1% of
 pixels). The full-precision data and the full output
-of the Fig 5 and supplementary screens are on Zenodo.
+of the Fig 5 and supplementary screens are on Zenodo:
+[10.5281/zenodo.25625732](https://doi.org/10.5281/zenodo.25625732).
 
 The scripts can be run from any directory. Panels that are schematics or
 microscopy images are left empty by the scripts and added when the figures
