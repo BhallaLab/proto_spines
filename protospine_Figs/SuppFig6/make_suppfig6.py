@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """Supp Fig 6: proto-spine diameter and height, correlated (C) vs
 non-correlated (NC) input, at Tiam kcat 20, 50 and 200 (the Fig 5 runs).
 

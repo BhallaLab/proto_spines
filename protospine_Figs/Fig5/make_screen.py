@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """Write the job list of the Fig 5 production screen (run it with run_screen.sh).
 
 prod1 (panels B-I): Tiam kcat 20, 50 and 200 /s; a correlated zone (20-30 um,

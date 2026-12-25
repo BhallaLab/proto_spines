@@ -1,3 +1,7 @@
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """Parameter set of Figs 1-3 and 5 (the second-order model).
 
 k-hat 80 kT, mu0 -6.0 kcal/mol.

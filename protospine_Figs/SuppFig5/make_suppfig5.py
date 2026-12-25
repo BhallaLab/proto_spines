@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """Supp Fig 5: Fig 5 A with 3-8 bursts at site 2.
 
 The pair protocol of Fig 5 A (screen pairA4: spine 1 a preformed 1000-dimer

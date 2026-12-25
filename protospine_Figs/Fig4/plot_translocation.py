@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """A proxy for Camui-alpha translocation to the PSD, and the fluorescence it
 leaves, for the single-voxel CaMKII runs at dendritic (CaMKII) and spine
 (CaMKII_spine) Ca. Fits K_T and K_R for Fig 4 D. Writes Camui_translocation.png.

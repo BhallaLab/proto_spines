@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """Boil a screen's per-run shape tables down to one row per dome.
 
 The driver writes, per run, one row per shape update (every 0.2 s) and one

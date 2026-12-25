@@ -1,3 +1,7 @@
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """Fig 1, panels C-J, from the second-order model data (make_fig1_data.py).
 
 Port of Fig1/plot_essentials.py + plot_heat_kagg_khat.py (origin/main).  The

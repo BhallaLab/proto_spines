@@ -1,3 +1,7 @@
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """Energy landscapes of a single dome in a closed dendrite, second-order model.
 
 Replaces Fig1/change_k/prob_comp.py and Fig1/compute_geom.py of the paper code

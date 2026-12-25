@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code assist.
+# SPDX-License-Identifier: GPL-3.0-or-later
+# This program is made freely available under the terms of the GNU GPL 3.0 or
+# later, see the LICENSE file for the full notice.
 """Fig 5 panel A on its own, laid out and coloured as the paper's panel A
 (of the first submission): cartoons of the outcomes on the left, heatmaps of
 spine spacing (x) by inter-burst interval (y) on the right, one per burst
