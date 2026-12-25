@@ -1,5 +1,10 @@
 # proto_spines: figure code
 
+Copyright (C) Vinu Varghese and Upinder S. Bhalla at NCBS-TIFR, with AI code
+assist. This program is made freely available under the terms of the GNU GPL
+3.0 or later (SPDX-License-Identifier: GPL-3.0-or-later), see the
+[LICENSE](LICENSE) file for the full notice.
+
 Code and data for the figures and supplementary movies of the proto-spine
 paper. The figures use the second-order proto-spine model in
 `protospine_2nd_order/`; its `README.md` describes the model and how it
