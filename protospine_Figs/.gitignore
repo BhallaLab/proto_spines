@@ -10,6 +10,7 @@ Fig*/panelI_min_spacing.csv
 Movies/*.gif
 SuppFig1/panelA_errors.csv
 SuppFig3/peaks.csv
+SuppFig8/SuppFig8_kymo_*.png
 */data_test/
 # Quick test data (make_fig*_data.py --quick)
 */data_quick/

@@ -18,7 +18,7 @@ merged, none) is read at 85 s (make_fig5.py --pair-t).
 
 Presets (supplementary screens below pairA4):
   suppS5   Supp Fig 5: pairA4's grid with 3-7 bursts: 910 jobs
-  suppS8A  Supp Fig 8 A: pairA4 with bursts of 10 pulses at 40 Hz: 182 jobs
+  suppS8A  Supp Fig 8 A: pairA4 with 3 bursts of 10 pulses at 40 Hz: 182 jobs
   suppS4   Supp Fig 4: site 2 alone, 8 bursts 1 s apart, Tiam 0.5-4 x Rac
            0.5-4 x IRSp53 1-4 uM: 48 jobs
   pairA4  Fig 5A: background Kb 0.005 /s (an unaided nucleus dies) on 14
@@ -47,8 +47,11 @@ _IBI = (0.2, 0.3, 0.4, 0.5, 0.6, 0.8, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0)
 # Supp Fig 5: the pairA4 grid with 3-7 bursts at site 2 (8 bursts is pairA4)
 PRESETS["suppS5"] = dict(_A4, inputs={f"nb{nb}_ibi{ibi:g}": dict(nb=nb, freq=1.0 / ibi, glu_tau=0.01)
                                       for nb in range(3, 8) for ibi in _IBI})
-# Supp Fig 8 A: pairA4 with bursts of 10 pulses at 40 Hz
-PRESETS["suppS8A"] = dict(_A4, extra=dict(_A4["extra"], burst_n=10, burst_dt=0.025))
+# Supp Fig 8 A: pairA4 with bursts of 10 pulses at 40 Hz; 3 bursts (30 pulses,
+# about Fig 5 A's 8 x 4 = 32), as the first submission's S8 A
+PRESETS["suppS8A"] = dict(_A4, inputs={f"nb3_ibi{ibi:g}": dict(nb=3, freq=1.0 / ibi, glu_tau=0.01)
+                                       for ibi in _IBI},
+                          extra=dict(_A4["extra"], burst_n=10, burst_dt=0.025))
 # Supp Fig 4: site 2 alone (no spine at site 1), 8 bursts 1 s apart, over
 # total Tiam x Rac x IRSp53 (mM); read: peak size of the dome
 PRESETS["suppS4"] = dict(
