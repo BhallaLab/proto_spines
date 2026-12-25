@@ -1,0 +1,19 @@
+# Packages to make every figure from the stored data (make_all_figures.sh) and
+# to run the second-order model. Tested with Python 3.14.4 and the versions in
+# the comments; Python 3.10 or later should work.
+numpy          # 2.3.5
+scipy          # 1.16.3
+pandas         # 2.3.3
+matplotlib     # 3.10.7
+pillow         # 12.1.1  (Supp Fig 7 reads the published images)
+
+# Optional:
+#   scikit-image   Supp Fig 7 uses it to trace the cell edge when installed;
+#                  without it the script falls back to matplotlib's contourpy
+#   pytest         the model's tests (python3 -m pytest protospine_2nd_order/tests)
+#   ffmpeg         (binary on PATH) to remake the supplementary movies
+#
+# Only to regenerate the data of Fig 4, Fig 5, Supp Figs 3, 4, 5 and 8 (not to
+# make the figures): MOOSE 4.0.0.dev20261008 with jardesigner,
+# https://github.com/BhallaLab/moose-core. Later MOOSE versions do not run the
+# Fig 5 model (see protospine_Figs/Fig5/README.md).

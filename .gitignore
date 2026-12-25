@@ -2,3 +2,4 @@
 __pycache__/
 *.pyc
 zenodo_staging/
+figures/
