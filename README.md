@@ -74,8 +74,9 @@ of the Fig 5 and supplementary screens are on Zenodo:
 [10.5281/zenodo.25625732](https://doi.org/10.5281/zenodo.25625732).
 
 The scripts can be run from any directory. Panels that are schematics or
-microscopy images are left empty by the scripts and added when the figures
-are assembled.
+microscopy images are left empty by the scripts. For Figs 1, 2 and 4,
+`protospine_Figs/merge_schematics.py` adds the schematics from the first
+submission's Inkscape figures, writing `FigN_merge.png` (needs `inkscape`).
 
 | Figure | Content | Plot (stored data) | Regenerate the data | Details |
 |---|---|---|---|---|

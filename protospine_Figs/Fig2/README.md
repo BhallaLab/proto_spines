@@ -5,14 +5,14 @@ reaction–diffusion simulations of the second-order model
 (`protospine_2nd_order` `Dendrite`, numpy backend) on a 20 µm dendrite.
 Panels A and B are drawn from stored output of the first version (generic
 Turing and wave-pinning systems, not the proto-spine model); C is a schematic,
-added when the figure is assembled. MOOSE is not needed.
+added by `../merge_schematics.py`. MOOSE is not needed.
 
 ## What it shows
 
 | Panel | Content |
 |---|---|
 | A, B | Turing vs wave-pinning patterns (`stored/`) |
-| C | Schematic (left empty) |
+| C | Schematic (empty in Fig2.png; added in Fig2_merge.png) |
 | D | Two spines merging (0.8 µM, 0.5 µm apart, second seed 5 s after the first). Top: the last update with two domes (35.15 s), with the saddle between them. Bottom: the merged dome after the merge, then every 10 s until φ_tot changes by less than 0.5% in 10 s. Drawn with the midpoint of the two domes at x = 10 µm |
 | E | Wave speed W_s against φ_tot at 0.1, 0.3 and 0.5 µM; the zero crossing (the stable dome) is marked |
 | F | Energy of the steady state against concentration (0.2–0.7 µM): a simulation started from a preformed dome (state at 299 s), the landscape minimum E_min, and W_s = 0. They agree to within 2 kT |
@@ -37,7 +37,12 @@ How spines start:
 
 ```bash
 python3 plot_fig2.py          # data/, stored/ -> Fig2.png, panelF_energies.csv, df_heatmap.csv
+python3 ../merge_schematics.py Fig2   # Fig2.png + schematic C -> Fig2_merge.png
 ```
+
+The schematic comes from the first submission's Inkscape figure
+(`old_model/Figures/Figure_2.svg`), rendered with Inkscape, so
+`merge_schematics.py` needs `inkscape` on the path.
 
 A few seconds; no MOOSE. `--show` also opens a window.
 

@@ -10,7 +10,13 @@ figure. The same kinetic model (`IRSp53_activation.g`) drives Fig 5.
 ```bash
 python3 plot_fig4.py             # data/, exp/ -> Fig4.png; prints RMSD and p for each panel
 python3 plot_translocation.py    # optional: the K_T fit for panel D -> Camui_translocation.png
+python3 ../merge_schematics.py Fig4   # Fig4.png + schematic A -> Fig4_merge.png
 ```
+
+`Fig4_merge.png` has the layout of the first submission's figure
+(`old_model/Figures/Figure_4.svg`, rendered with Inkscape, so
+`merge_schematics.py` needs `inkscape` on the path): the schematic A across
+the top, the B plot (at 85%) in its lower right, then C–F as in `Fig4.png`.
 
 A few seconds; MOOSE is not needed to plot.
 
@@ -83,7 +89,7 @@ compartment gets the glutamate time course directly under the release site.
 
 | Panel | What | RMSD, p |
 |---|---|---|
-| A | Reaction block diagram (schematic) | left empty; added when the figure is assembled |
+| A | Reaction block diagram (schematic) | empty in Fig4.png; added in Fig4_merge.png |
 | B | Glutamate at the dendrite vs release height (Eq. S36) vs AMPAR current | 0.12, 1.1e-2 |
 | C | Calcium after one release vs experiment | 0.31, 2.1e-4 |
 | D | Camui-α signal, 45 pulses at 0.5 Hz, vs experiment (Otmakhov et al., PLoS ONE 2015) | 0.06, 2.2e-9 |

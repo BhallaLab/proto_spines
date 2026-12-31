@@ -4,8 +4,8 @@ The free energy of one dome on a closed 20 µm dendrite segment, against the
 number of IRSp53 dimers it holds, on its two shape branches: shallow
 (φ < 0.1) and sharp (φ > 0.1). The energy is that of the second-order model
 (`protospine_2nd_order.energy`), computed by `../landscape.py`. Panels A and B
-are schematics, added when the figure is assembled; the script leaves them
-empty.
+are schematics: the script leaves them empty, and
+`../merge_schematics.py` adds them (see below).
 
 ## What it shows
 
@@ -27,7 +27,13 @@ choice). The selected point (k̂ 80, k_agg −40) has both minima at 0.2 and
 
 ```bash
 python3 plot_fig1.py          # data/ -> Fig1.png, phase_0.20uM.csv, phase_0.80uM.csv
+python3 ../merge_schematics.py Fig1   # Fig1.png + schematics A, B -> Fig1_merge.png
 ```
+
+The schematics come from the first submission's Inkscape figure
+(`old_model/Figures/Figure_1.svg`), rendered with Inkscape, so
+`merge_schematics.py` needs `inkscape` on the path. They are drawn at 85% of
+their original size to fit above panel C.
 
 A few seconds; no MOOSE. `--show` also opens a window. `--energy cN` plots
 the first submission's definition of the energy (partition term at the current
